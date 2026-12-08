@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"0199a213-0000-7000-8000-000000000002"}
+{"type":"turn.started"}
+{"type":"error","message":"Reconnecting... 1/5"}
+{"type":"turn.failed","error":{"message":"unexpected status 401 Unauthorized"}}

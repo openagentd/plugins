@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","cwd":"/work/demo","session_id":"7a1d0000-0000-4000-8000-000000000001","tools":[],"model":"claude-sonnet-4-5"}
+{"type":"result","subtype":"error_max_turns","is_error":true,"duration_ms":900,"num_turns":30,"session_id":"7a1d0000-0000-4000-8000-000000000001","total_cost_usd":1.5}

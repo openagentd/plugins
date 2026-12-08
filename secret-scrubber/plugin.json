@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "secret-scrubber",
+  "version": "2.0.0",
+  "description": "Redacts credentials from tool results before they reach the model: tokens and keys by shape, private keys, passwords in URLs and assignments, and the values of sensitive environment variables.",
+  "author": { "name": "Hoang Le", "url": "https://github.com/lthoangg" },
+  "license": "MIT",
+  "keywords": ["security", "secrets", "redaction", "hooks"],
+  "extensions": {
+    "dev.openagentd": {
+      "api": 2,
+      "permissions": {
+        "env": [
+          "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY",
+          "XAI_API_KEY", "ZAI_API_KEY", "NVIDIA_API_KEY", "MISTRAL_API_KEY", "GROQ_API_KEY", "DEEPSEEK_API_KEY",
+          "HF_TOKEN", "HUGGINGFACE_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "GITLAB_TOKEN", "NPM_TOKEN",
+          "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "CLOUDFLARE_API_TOKEN", "VERCEL_TOKEN", "NETLIFY_AUTH_TOKEN",
+          "SLACK_BOT_TOKEN", "SLACK_TOKEN", "DISCORD_TOKEN", "TELEGRAM_BOT_TOKEN", "STRIPE_SECRET_KEY",
+          "DATABASE_PASSWORD", "PGPASSWORD", "MYSQL_PASSWORD", "REDIS_PASSWORD", "SENTRY_AUTH_TOKEN"
+        ]
+      }
+    }
+  }
+}
