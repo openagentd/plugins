@@ -1,0 +1,13 @@
+{
+  "id": "openagentd-codex",
+  "name": "Codex",
+  "description": "Hand coding tasks to the Codex CLI (codex) as a background command, in a folder you name.",
+  "category": "dev",
+  "author": "OpenAgentd",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/codex",
+  "source": "https://github.com/openagentd/plugins.git",
+  "path": "codex",
+  "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
+  "sha256": "9f400ac724b166f370fad642218895e873efedccba9aa348cb045dbbbf4f57d6",
+  "min_app": "3.68.0"
+}

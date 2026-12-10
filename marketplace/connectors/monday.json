@@ -1,0 +1,9 @@
+{
+  "id": "monday",
+  "name": "monday.com",
+  "category": "work",
+  "description": "Boards, items and updates.",
+  "example": "Move the items I finished this week to Done.",
+  "url": "https://mcp.monday.com/mcp",
+  "auth": "oauth"
+}
