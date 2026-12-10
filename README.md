@@ -28,7 +28,8 @@ This repository is the source of the OpenAgentd marketplace: the ready-made
 connectors and the plugins listed in Settings in the app and on
 [marketplace.openagentd.dev](https://marketplace.openagentd.dev), whose API is at
 `/api/v1`.
-Add or change an entry with a pull request.
+Add or change an entry with a pull request: [CONTRIBUTING.md](CONTRIBUTING.md)
+has the steps.
 
 - `marketplace/connectors/<id>.json`: one connector (a remote MCP server).
 - `marketplace/plugins/<id>.json`: one plugin, pinned to a commit.
