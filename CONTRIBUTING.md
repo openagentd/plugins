@@ -78,7 +78,8 @@ coding-agent plugins share `shared/runner.mjs`: edit it there and run
 `make sync`.
 
 Leave the plugin's entry alone. A pin has to name a commit on `main`, so a
-maintainer re-pins the plugin after your change is merged.
+maintainer re-pins the plugin after your change is merged, with
+`make pin PLUGIN=<id>`.
 
 ## Review
 

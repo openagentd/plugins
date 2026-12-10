@@ -4,6 +4,7 @@
 //   bun marketplace/tool/main.ts check      every rule that needs no network
 //   bun marketplace/tool/main.ts plugins    fetch each plugin's source at its rev and compare its pins
 //   bun marketplace/tool/main.ts connect    test-connect each connector
+//   bun marketplace/tool/main.ts pin <id>   point a first-party plugin's entry at HEAD
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
 import { build } from "./list.ts";
+import { pin } from "./pin.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -65,12 +67,28 @@ async function cmdConnect(): Promise<number> {
 	return failed ? 1 : 0;
 }
 
+function cmdPin(id: string | undefined): number {
+	if (!id) {
+		console.error("usage: make pin PLUGIN=<id>");
+		return 2;
+	}
+	try {
+		const { rev, sha256 } = pin(join(ROOT, ".."), id);
+		console.log(`pinned ${id} at ${rev}, sha256 ${sha256}`);
+		return 0;
+	} catch (e) {
+		console.log(`✗ ${(e as Error).message}`);
+		return 1;
+	}
+}
+
 const cmd = process.argv[2];
 if (cmd === "build") process.exit(cmdBuild());
 else if (cmd === "check") process.exit(cmdCheck());
 else if (cmd === "plugins") process.exit(cmdPlugins());
 else if (cmd === "connect") process.exit(await cmdConnect());
+else if (cmd === "pin") process.exit(cmdPin(process.argv[3]));
 else {
-	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect");
+	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect | pin <id>");
 	process.exit(2);
 }

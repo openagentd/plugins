@@ -114,6 +114,7 @@ An id is used once, and `order.json` names only ids that have an entry, each onc
 make test   # every plugin's tests; fails when a copy of shared/runner.mjs is stale
 make typecheck  # plugin code against the plugin API (types/openagentd.d.ts)
 make sync   # copy shared/runner.mjs into claude-code, codex and antigravity
+make pin PLUGIN=<id>  # point a first-party plugin's entry at HEAD, after its change is committed
 ```
 
 Before a release, try plugins on a local OpenAgentd build with your real sign-ins.

@@ -1,4 +1,4 @@
-.PHONY: sync check test typecheck try marketplace marketplace-check marketplace-plugins marketplace-connect
+.PHONY: sync check test typecheck try marketplace marketplace-check marketplace-plugins marketplace-connect pin
 
 # Copy shared/runner.mjs into each coding-agent plugin.
 sync:
@@ -29,6 +29,10 @@ marketplace-plugins:
 # Test-connect every connector over the network.
 marketplace-connect:
 	bun marketplace/tool/main.ts connect
+
+# Point a first-party plugin's entry at HEAD, after its change is committed: make pin PLUGIN=<id>
+pin:
+	bun marketplace/tool/main.ts pin $(PLUGIN)
 
 # Plugin code against the OpenAgentd plugin API (types/openagentd.d.ts, copied from appv3/crates/jsplugin).
 typecheck:
