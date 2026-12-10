@@ -84,7 +84,10 @@ maintainer re-pins the plugin after your change is merged, with
 ## Review
 
 Pull requests from forks run CI with read-only access and no secrets. A
-maintainer reviews every one before it is merged:
+maintainer reviews every one before it is merged. For each changed entry,
+the run's summary lists what it points at and, for a plugin, what its files
+at the pinned commit ask for, and whether you own the plugin's repository.
+The reviewer reads:
 
 - a connector: the address belongs to the service it names;
 - a plugin: its code at the pinned commit, and what it asks for (permissions,

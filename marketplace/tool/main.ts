@@ -5,6 +5,8 @@
 //   bun marketplace/tool/main.ts plugins    fetch each plugin's source at its rev and compare its pins
 //   bun marketplace/tool/main.ts connect    test-connect each connector
 //   bun marketplace/tool/main.ts pin <id>   point a first-party plugin's entry at HEAD
+//   bun marketplace/tool/main.ts summary --base <commit> --author <login> [--repo <path>]
+//                                           Markdown for a pull request's reviewer
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,6 +15,7 @@ import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
 import { build } from "./list.ts";
 import { pin } from "./pin.ts";
+import { summary } from "./summary.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -82,13 +85,29 @@ function cmdPin(id: string | undefined): number {
 	}
 }
 
+function cmdSummary(args: string[]): number {
+	const opt = (name: string) => {
+		const i = args.indexOf(`--${name}`);
+		return i >= 0 ? args[i + 1] : undefined;
+	};
+	const base = opt("base");
+	const author = opt("author");
+	if (!base || !author) {
+		console.error("usage: bun marketplace/tool/main.ts summary --base <commit> --author <login> [--repo <path>]");
+		return 2;
+	}
+	process.stdout.write(summary(opt("repo") ?? join(ROOT, ".."), base, author));
+	return 0;
+}
+
 const cmd = process.argv[2];
 if (cmd === "build") process.exit(cmdBuild());
 else if (cmd === "check") process.exit(cmdCheck());
 else if (cmd === "plugins") process.exit(cmdPlugins());
 else if (cmd === "connect") process.exit(await cmdConnect());
 else if (cmd === "pin") process.exit(cmdPin(process.argv[3]));
+else if (cmd === "summary") process.exit(cmdSummary(process.argv.slice(3)));
 else {
-	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect | pin <id>");
+	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect | pin <id> | summary …");
 	process.exit(2);
 }

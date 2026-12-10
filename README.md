@@ -105,7 +105,8 @@ make marketplace-plugins  # fetch each plugin at its rev; its manifest name and 
 make marketplace-connect  # test-connect each connector, as its auth says it behaves
 ```
 
-Pull requests run the last three (the connector test only when a connector changed).
+Pull requests run the last three (the connector test only when a connector changed),
+and summarize each changed entry for the reviewer.
 An id is used once, and `order.json` names only ids that have an entry, each once.
 
 ## Develop

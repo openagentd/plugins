@@ -55,6 +55,28 @@ jobs:
             make marketplace-connect
           fi
 
+  summary:
+    # What each changed entry points at and asks for, in the run's summary for
+    # the reviewer. The tool runs from the base commit, so the pull request
+    # cannot change what its own summary says.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.0
+      - name: Summarize the entries for the reviewer
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" "$BASE"
+          bun "$RUNNER_TEMP/base/marketplace/tool/main.ts" summary --repo "$GITHUB_WORKSPACE" --base "$BASE" --author "$AUTHOR" | tee -a "$GITHUB_STEP_SUMMARY"
+
   publish:
     # Only main, and only once its checks pass. The branch holds the two lists
     # and nothing else, replaced on every run, so the site never reads a list
