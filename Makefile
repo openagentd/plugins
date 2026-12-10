@@ -1,4 +1,4 @@
-.PHONY: sync check test typecheck try
+.PHONY: sync check test typecheck try marketplace marketplace-check marketplace-plugins marketplace-connect
 
 # Copy shared/runner.mjs into each coding-agent plugin.
 sync:
@@ -12,6 +12,23 @@ test: check
 	node --test "shared/*.test.mjs" "*/test/*.test.mjs"
 	cd media && bun test
 	cd secret-scrubber && bun test
+	cd marketplace && bun test
+
+# The marketplace list (see Marketplace in README.md): build dist/ from the entries.
+marketplace:
+	bun marketplace/tool/main.ts build
+
+# Every entry rule that needs no network; fails when marketplace/dist/ is stale.
+marketplace-check:
+	bun marketplace/tool/main.ts check
+
+# Fetch each plugin's source at its rev; the manifest name and the fingerprint must match.
+marketplace-plugins:
+	bun marketplace/tool/main.ts plugins
+
+# Test-connect every connector over the network.
+marketplace-connect:
+	bun marketplace/tool/main.ts connect
 
 # Plugin code against the OpenAgentd plugin API (types/openagentd.d.ts, copied from appv3/crates/jsplugin).
 typecheck:
