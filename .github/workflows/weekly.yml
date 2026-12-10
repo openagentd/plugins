@@ -1,0 +1,55 @@
+name: weekly
+
+# Entries can break with no change here: a plugin's commit can vanish from its
+# repository, a connector can move or go down. Every Monday this fetches each
+# plugin at its pin and test-connects each connector, and on a failure opens
+# one issue (or comments on the one still open).
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  entries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.0
+      - name: Each plugin's pins against its source
+        id: pins
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          make marketplace-plugins 2>&1 | tee "$RUNNER_TEMP/pins.txt"
+      - name: Test-connect the connectors
+        id: connect
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          make marketplace-connect 2>&1 | tee "$RUNNER_TEMP/connect.txt"
+      - name: Open or update the issue
+        if: steps.pins.outcome == 'failure' || steps.connect.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The weekly marketplace check failed"
+          failed=$(cat "$RUNNER_TEMP/pins.txt" "$RUNNER_TEMP/connect.txt" | grep -E '^(✗|make: )' | tr -d '`' | head -60)
+          body=$(printf 'Run: %s\n\n```\n%s\n```\n' "$RUN_URL" "${failed:-see the run}")
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body" --label bug
+          fi
+          exit 1
