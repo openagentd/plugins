@@ -29,15 +29,6 @@ jobs:
         run: make test
       - name: Entry rules and a stale dist
         run: make marketplace-check
-      # Only while this repository is private: lets git fetch it by its https
-      # URL, as a user's app will once it is public. Scoped to this repository.
-      - name: Read access for git
-        if: github.event.repository.private
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          git config --global http.https://github.com/openagentd/plugins.git/.extraheader \
-            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
       - name: Each plugin's pins against its source
         run: make marketplace-plugins
 
