@@ -4,10 +4,10 @@
   "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
   "category": "media",
   "author": "OpenAgentd",
-  "homepage": "https://github.com/openagentd/plugins/tree/main/media",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/media-generation",
   "source": "https://github.com/openagentd/plugins.git",
-  "path": "media-generation",
-  "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
-  "sha256": "585fc95cf577c1dad3e87f763ca7519c882e35f226284200ac2a720fdafcd2fa",
+  "path": "plugins/media-generation",
+  "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+  "sha256": "e2bbfdeaa239b5caee7a916c223c4eaa9ac1cb50ce43c789e78f8fc77d6c5245",
   "min_app": "3.68.0"
 }

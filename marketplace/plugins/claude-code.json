@@ -4,10 +4,10 @@
   "description": "Hand coding tasks to the Claude Code CLI (claude) as a background command, in a folder you name.",
   "category": "dev",
   "author": "OpenAgentd",
-  "homepage": "https://github.com/openagentd/plugins/tree/main/claude-code",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/claude-code",
   "source": "https://github.com/openagentd/plugins.git",
-  "path": "claude-code",
-  "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
-  "sha256": "7b7782099c419f46e4cfd1623ff7ddbaadde75cd291009b524e37a7ea9698169",
+  "path": "plugins/claude-code",
+  "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+  "sha256": "ec0ae66d5aacf360eda5c30316b091088bb2c23e1a6d838703bb65290854fe12",
   "min_app": "3.68.0"
 }

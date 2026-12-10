@@ -67,8 +67,8 @@ Add or change an entry with a pull request.
 {"id": "secret-scrubber", "name": "Secret scrubber",
  "description": "Redacts credentials from tool results before the model sees them.",
  "category": "security", "author": "OpenAgentd",
- "homepage": "https://github.com/openagentd/plugins/tree/main/secret-scrubber",
- "source": "https://github.com/openagentd/plugins.git", "path": "secret-scrubber",
+ "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/secret-scrubber",
+ "source": "https://github.com/openagentd/plugins.git", "path": "plugins/secret-scrubber",
  "rev": "<full commit id>", "sha256": "<fingerprint>", "min_app": "3.68.0"}
 ```
 

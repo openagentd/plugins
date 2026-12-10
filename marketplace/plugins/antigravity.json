@@ -4,10 +4,10 @@
   "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
   "category": "dev",
   "author": "OpenAgentd",
-  "homepage": "https://github.com/openagentd/plugins/tree/main/antigravity",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/antigravity",
   "source": "https://github.com/openagentd/plugins.git",
-  "path": "antigravity",
-  "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
-  "sha256": "4c8425c8d0495b4d1364d5fd57802af3ccc1bf49b2cf5e4d44deb75f8df07548",
+  "path": "plugins/antigravity",
+  "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+  "sha256": "fa39473c15d234461166a7d4720b9000754c1c156eb1db92a86abd5e74ea20a3",
   "min_app": "3.68.0"
 }
