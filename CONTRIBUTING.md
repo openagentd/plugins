@@ -44,6 +44,7 @@ make marketplace-check    # every entry rule
 
 Your plugin stays in your repository, under your license. The entry pins one
 commit of it, and the app installs exactly those files.
+To write one, start from [`templates/`](templates/) (TypeScript or Luau).
 
 1. Push the plugin to a public `https` git repository, on its main branch, so
    the commit stays fetchable.

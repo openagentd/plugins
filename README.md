@@ -113,9 +113,14 @@ An id is used once, and `order.json` names only ids that have an entry, each onc
 
 ## Develop
 
+A new plugin can start from [`templates/`](templates/): one tool and one hook,
+in TypeScript or in Luau.
+
 ```bash
 make test   # every plugin's tests; fails when a copy of shared/runner.mjs is stale
-make typecheck  # plugin code against the plugin API (types/openagentd.d.ts)
+make typecheck   # TypeScript plugin code against the plugin API (types/openagentd.d.ts)
+make luau-check  # Luau plugin code against it (types/openagentd.luau; needs luau-analyze)
+make types APP=../openagentd  # copy both type files from an OpenAgentd checkout
 make sync   # copy shared/runner.mjs into claude-code, codex and antigravity
 make pin PLUGIN=<id>  # point a first-party plugin's entry at HEAD, after its change is committed
 ```

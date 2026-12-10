@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "my-plugin",
+  "version": "0.1.0",
+  "description": "A starting point: one tool and one hook, in TypeScript.",
+  "license": "MIT",
+  "extensions": {
+    "dev.openagentd": {
+      "api": 2,
+      "permissions": {}
+    }
+  }
+}

@@ -1,4 +1,4 @@
-.PHONY: sync check test typecheck try marketplace marketplace-check marketplace-plugins marketplace-connect pin
+.PHONY: sync check test typecheck luau-check types try marketplace marketplace-check marketplace-plugins marketplace-connect pin
 
 # Copy shared/runner.mjs into each coding-agent plugin.
 sync:
@@ -37,6 +37,17 @@ pin:
 # Plugin code against the OpenAgentd plugin API (types/openagentd.d.ts, copied from appv3/crates/jsplugin).
 typecheck:
 	tsc -p .
+
+# Luau plugin code against the same API (types/openagentd.luau; needs luau-analyze from https://github.com/luau-lang/luau/releases).
+luau-check:
+	luau-analyze $(wildcard templates/*/dev.openagentd/*.luau plugins/*/dev.openagentd/*.luau)
+
+# Copy the plugin API types from an OpenAgentd checkout: make types APP=../openagentd
+# openagentd.luau is the app's openagentd.d.luau plus a return line, so `require("@openagentd")` resolves (.luaurc).
+APP ?= ../openagentd
+types:
+	cp $(APP)/appv3/crates/jsplugin/openagentd.d.ts types/openagentd.d.ts
+	{ cat $(APP)/appv3/crates/luauplugin/openagentd.d.luau; printf '\nreturn (nil :: any) :: OpenAgentd\n'; } > types/openagentd.luau
 
 # Run plugins on a local OpenAgentd build with your sign-ins: make try AGENTD=<path> PLUGINS="media-generation secret-scrubber" MODELS="<provider:model>"
 try:
