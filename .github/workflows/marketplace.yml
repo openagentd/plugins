@@ -1,8 +1,8 @@
 name: marketplace
 
-# Checks every marketplace entry and that marketplace/dist/ is built from them.
-# marketplace.openagentd.dev reads dist/ from main itself and serves it at
-# /api/v1, so nothing is deployed here.
+# Checks every marketplace entry. On main it then builds the two lists and
+# publishes them, alone, to the dist branch: marketplace.openagentd.dev reads
+# them from there and serves them at /api/v1.
 
 on:
   pull_request:
@@ -54,3 +54,38 @@ jobs:
           else
             make marketplace-connect
           fi
+
+  publish:
+    # Only main, and only once its checks pass. The branch holds the two lists
+    # and nothing else, replaced on every run, so the site never reads a list
+    # that a pull request has not been through.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: marketplace-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.0
+      - name: Build the lists
+        run: make marketplace
+      - name: Publish them to the dist branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/dist-index"
+          git read-tree --empty
+          for f in connectors.json plugins.json; do
+            git update-index --add --cacheinfo "100644,$(git hash-object -w "marketplace/dist/$f"),$f"
+          done
+          commit=$(git commit-tree "$(git write-tree)" -m "The marketplace lists, built from $GITHUB_SHA")
+          git push --force origin "$commit:refs/heads/dist"
