@@ -116,6 +116,18 @@ describe("plugin entries", () => {
 	test("not an object", () => {
 		expect(pluginProblems([])).toEqual(["not an object"]);
 	});
+
+	test("only OpenAgentd's own repositories may name OpenAgentd as the author", () => {
+		const theirs = "https://github.com/someone/plugins.git";
+		for (const author of ["OpenAgentd", "openagentd", "Open Agentd", "OpenAgentd Team", "open-agentd"]) {
+			expect(pluginProblems(plugin({ author, source: theirs }))).toEqual([
+				"author may name OpenAgentd only for a source under https://github.com/openagentd/",
+			]);
+			expect(pluginProblems(plugin({ author }))).toEqual([]);
+		}
+		expect(pluginProblems(plugin({ author: "Ada", source: theirs }))).toEqual([]);
+		expect(pluginProblems(plugin({ author: "OpenAgentd", source: "https://github.com/openagentd-fan/x.git" })).length).toBe(1);
+	});
 });
 
 describe("plugin names are plain words", () => {

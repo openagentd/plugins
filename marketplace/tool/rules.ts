@@ -104,6 +104,12 @@ export function pluginProblems(e: unknown): string[] {
 	if (!text(e.description, 300)) p.push("description is required, at most 300 characters");
 	if ("category" in e && !text(e.category, 30)) p.push("category must be text, at most 30 characters");
 	if ("author" in e && !text(e.author, 60)) p.push("author must be text, at most 60 characters");
+	// The app shows "By OpenAgentd" for this author: only our own repositories
+	// may claim it, however it is spelled.
+	const claimsUs = typeof e.author === "string" && e.author.toLowerCase().replace(/[^a-z0-9]/g, "").includes("openagentd");
+	if (claimsUs && !(typeof e.source === "string" && e.source.startsWith("https://github.com/openagentd/"))) {
+		p.push("author may name OpenAgentd only for a source under https://github.com/openagentd/");
+	}
 	if ("homepage" in e && !isHttps(e.homepage)) p.push("homepage must be https, with no user information");
 	const src = e.source;
 	if (!(typeof src === "string" && src.startsWith("https://") && isHttps(src) && LITERAL.test(src))) {

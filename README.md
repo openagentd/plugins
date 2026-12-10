@@ -81,6 +81,8 @@ has the steps.
   most 60 characters. It goes into the chat message the app drafts for Add.
 - `description` (at most 300 characters) is required. `category` (at most 30),
   `author` (at most 60), `homepage` (`https`) and `min_app` are optional.
+  An `author` that names OpenAgentd, however it is spelled, needs a `source`
+  under `https://github.com/openagentd/`.
 - `source`: the git URL, `https` with no user name or password, using only
   `A–Z a–z 0–9 . _ ~ : / @ % + -`.
 - `path`: the plugin's folder in `source`, when it is not the root. Relative,

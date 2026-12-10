@@ -60,8 +60,9 @@ commit of it, and the app installs exactly those files.
    fetches your commit the way the app does, and compares the name and the
    fingerprint.
 
-Give the plugin a name that says what it does. Don't use a name, or an
-`author`, that could pass for OpenAgentd's or another plugin's.
+Give the plugin a name that says what it does, and that could not pass for
+another plugin's. Only OpenAgentd's own repositories may name OpenAgentd as
+the `author`; `make marketplace-check` refuses it for any other source.
 
 ## Update your plugin
 
