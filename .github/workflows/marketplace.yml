@@ -1,7 +1,8 @@
 name: marketplace
 
 # Checks every marketplace entry and that marketplace/dist/ is built from them.
-# openagentd.dev reads dist/ from main itself, so nothing is deployed here.
+# marketplace.openagentd.dev reads dist/ from main itself and serves it at
+# /api/v1, so nothing is deployed here.
 
 on:
   pull_request:

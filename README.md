@@ -21,7 +21,9 @@ or, once this repository is published, from its URL with `--path media`.
 ## Marketplace
 
 This repository is the source of the OpenAgentd marketplace: the ready-made
-connectors and the plugins listed in Settings in the app and on openagentd.dev.
+connectors and the plugins listed in Settings in the app and on
+[marketplace.openagentd.dev](https://marketplace.openagentd.dev), whose API is at
+`/api/v1`.
 Add or change an entry with a pull request.
 
 - `marketplace/connectors/<id>.json`: one connector (a remote MCP server).
