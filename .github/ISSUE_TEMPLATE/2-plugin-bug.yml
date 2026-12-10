@@ -1,0 +1,48 @@
+name: A first-party plugin has a bug
+description: One of the plugins in plugins/ behaves wrongly
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options:
+        - media-generation
+        - codex
+        - claude-code
+        - antigravity
+        - secret-scrubber
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you asked the agent, what it did, and any error, copied exactly. Leave keys and tokens out.
+      placeholder: 'generate_image returned "Error: no API key is saved for openai.", but a key is saved under Settings → Models & keys.'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: OpenAgentd version and the plugin's version
+      description: "`agentd --version`, and the version `agentd plugin list` shows."
+      placeholder: 4.0.0, media-generation 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: setup
+    attributes:
+      label: Provider, model or CLI involved
+      description: For example the image model under Settings → Plugins, or the `codex` / `claude` / `agy` version.
+      placeholder: openai:gpt-image-1

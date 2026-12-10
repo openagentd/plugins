@@ -1,0 +1,58 @@
+name: A marketplace entry is broken
+description: A connector or plugin in the marketplace does not install, sign in or work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a plugin that is **malicious**, or a connector at an address that is not the service's, don't open an issue: [report it privately](https://github.com/openagentd/plugins/security/advisories/new).
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Connector
+        - Plugin
+    validations:
+      required: true
+
+  - type: input
+    id: entry
+    attributes:
+      label: Its name or id
+      description: As the marketplace shows it, or the file name under `marketplace/`.
+      placeholder: notion
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, and the message you got, copied exactly.
+      placeholder: Add opens the sign-in page, then says the server refused the connection.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: OpenAgentd version
+      description: "`agentd --version`, or Settings in the app."
+      placeholder: 4.0.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where you run it
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - iOS
+        - Android
+    validations:
+      required: true

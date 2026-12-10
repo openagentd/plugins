@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A bug in the OpenAgentd app
+    url: https://github.com/lthoangg/openagentd/issues/new/choose
+    about: The server, the desktop or mobile app, or `agentd` itself. This repository holds only the plugins and the marketplace lists.
+  - name: Report a malicious plugin or a security problem
+    url: https://github.com/openagentd/plugins/security/advisories/new
+    about: Report it privately. Do not open a public issue for it.
+  - name: Questions and help (Discord)
+    url: https://discord.gg/cz6GQHQUMg
+    about: Ask about using or writing plugins.

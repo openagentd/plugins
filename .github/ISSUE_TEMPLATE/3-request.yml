@@ -1,0 +1,34 @@
+name: Suggest a connector or plugin
+description: Something you would like to find in the marketplace
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To list something yourself, send a pull request instead: [CONTRIBUTING.md](https://github.com/openagentd/plugins/blob/main/CONTRIBUTING.md) has the steps.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Connector (a remote MCP server)
+        - Plugin
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+      description: What you would ask the agent once it is added.
+      placeholder: Read and update tickets in our Jira project.
+    validations:
+      required: true
+
+  - type: input
+    id: link
+    attributes:
+      label: The service or the plugin's repository
+      description: For a connector, the service's own page about its MCP server, if it has one.
+      placeholder: https://…
