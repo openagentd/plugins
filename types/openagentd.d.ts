@@ -60,8 +60,8 @@
 //   there. Children get the server's environment minus the server's own variables and secrets, and are not
 //   limited by `fs` or `env`: grant programs with care.
 // * env: `env.all()` returns only the listed variables that are set.
-// * workspace: `ctx.files` reaches only the workspace of the session whose call is running the tool, under the
-//   same denied paths as the built-in tools, and only while that call runs. Paths are relative to the workspace.
+// * workspace: `ctx.files` reaches only the workspace of the session whose call is running the tool, and only
+//   while that call runs. Paths are relative to the workspace.
 // * credentials: `credentials.get(id)` returns the user's saved key (`{ apiKey }`) or, for `codex`, the ChatGPT
 //   sign-in (`{ accessToken, accountId }`, renewed when it expired) of a listed provider; it throws when none is saved.
 // * credentials (`credentialStore`, `tokenPath`, OAuth storage) work only for the provider that the default export
@@ -92,10 +92,16 @@ declare module "openagentd" {
   export interface ToolAfterInput extends ToolInput {
     args: any;
   }
-  /** Typed decision returned from `tool.before` (Plugin API 2). */
+  /**
+   * Typed decision returned from `tool.before` (Plugin API 2). `ask` shows the
+   * user an approval card (Allow once / Deny) before the call runs; with nobody
+   * there to answer (scheduled tasks, goals, sub-agents) the call is refused.
+   * Older OpenAgentd versions ignore `ask` and run the call.
+   */
   export type ToolBeforeDecision =
     | { action: "allow" }
     | { action: "deny"; reason?: string }
+    | { action: "ask"; reason?: string }
     | { action: "modify"; args: Record<string, any> };
   export interface TurnContextInput {
     sessionId: string | null;
@@ -116,7 +122,7 @@ declare module "openagentd" {
   }
   /** Returned by `plugin()`. Throwing in `tool.before` aborts the call (the error becomes the tool result). */
   export interface ToolHooks {
-    /** Mutate `output.args`, or return a typed `ToolBeforeDecision` (`allow`, `deny`, `modify`). */
+    /** Mutate `output.args`, or return a typed `ToolBeforeDecision` (`allow`, `deny`, `ask`, `modify`). */
     "tool.before"?: (input: ToolInput, output: { args: any }) => void | ToolBeforeDecision | Promise<void | ToolBeforeDecision>;
     /** Replace `output.output` to change the result the model sees. */
     "tool.after"?: (input: ToolAfterInput, output: { output: string }) => void | Promise<void>;
@@ -162,7 +168,7 @@ declare module "openagentd" {
     description: string;
     /** JSON Schema of type "object"; give every property a description. */
     input: Record<string, any>;
-    /** True when the tool only reads, so it can run in Plan mode. */
+    /** True when the tool only reads (shown in `mcp` search results). */
     readOnly?: boolean;
     /** Throw to report a failure: the error message becomes the tool result. */
     run(args: A, ctx: ToolContext): string | ToolContentBlock[] | ToolRichResult | Promise<string | ToolContentBlock[] | ToolRichResult>;
@@ -251,7 +257,7 @@ declare module "openagentd" {
    * One limit in a usage report. The first limit is the account's own: its
    * `primary` is the shorter window (5 hours) and `secondary` the longer one
    * (7 days), and the run picker shows both. A limit that belongs to one
-   * model (a weekly Opus cap) comes after it as its own limit; the picker
+   * model (a weekly cap on one model) comes after it as its own limit; the picker
    * keeps those to its tooltip.
    */
   export interface UsageLimit {
