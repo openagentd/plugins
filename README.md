@@ -36,8 +36,10 @@ has the steps.
 - `marketplace/order.json`: the order the app shows them in. The ids it names
   come first; any other entry follows, sorted by id, so a new entry needs no
   change here.
-- `marketplace/dist/`: the two lists the site serves, built from the entries.
-  Don't edit them; run `make marketplace` and commit the result.
+- The two lists the site serves are built from the entries. After the checks
+  pass on `main`, CI publishes them to the `dist` branch, which the site reads.
+  `make marketplace` builds them into `marketplace/dist/` to look at; that
+  folder is not committed.
 
 ### A connector
 
@@ -95,8 +97,8 @@ refuses any other files, and shows the user what the plugin adds first.
 ### Checks
 
 ```bash
-make marketplace          # build marketplace/dist/ from the entries
-make marketplace-check    # every rule above, and that dist/ is up to date
+make marketplace          # build marketplace/dist/ from the entries, to look at
+make marketplace-check    # every rule above
 make marketplace-plugins  # fetch each plugin at its rev; its manifest name and fingerprint must match
 make marketplace-connect  # test-connect each connector, as its auth says it behaves
 ```

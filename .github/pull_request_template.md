@@ -16,7 +16,6 @@
 
 ## Checked
 
-- [ ] `make marketplace` and its result in `marketplace/dist/` are committed
 - [ ] `make marketplace-check` passes
 - [ ] For a plugin entry: `make marketplace-plugins` passes, and the `id` equals the `name` in its `plugin.json`
 - [ ] For a connector: `make marketplace-connect` passes, and the address is the service's own

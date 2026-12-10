@@ -29,15 +29,14 @@ plugin's fingerprint you also need OpenAgentd 4.0.0 or newer (`agentd`).
 
 ```bash
 make test                 # every plugin's tests and the marketplace tool's
-make marketplace-check    # every entry rule, and that marketplace/dist/ is up to date
+make marketplace-check    # every entry rule
 ```
 
 ## Add a connector
 
 1. Add `marketplace/connectors/<id>.json`. Use the address the service
    publishes for its MCP server, not a proxy of your own.
-2. Run `make marketplace`, then commit the entry and `marketplace/dist/`.
-3. Run `make marketplace-check` and `make marketplace-connect`. The second
+2. Run `make marketplace-check` and `make marketplace-connect`. The second
    test-connects every connector: `none` must answer, and `oauth` must ask for
    sign-in and offer automatic client registration.
 
@@ -57,8 +56,7 @@ commit of it, and the app installs exactly those files.
 3. Add `marketplace/plugins/<id>.json`. The `id` must equal the `name` in your
    `plugin.json`. `rev` is the full commit id, `sha256` the fingerprint, and
    `min_app` is `4.0.0` or newer.
-4. Run `make marketplace`, then commit the entry and `marketplace/dist/`.
-5. Run `make marketplace-check` and `make marketplace-plugins`. The second
+4. Run `make marketplace-check` and `make marketplace-plugins`. The second
    fetches your commit the way the app does, and compares the name and the
    fingerprint.
 

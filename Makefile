@@ -14,11 +14,11 @@ test: check
 	cd plugins/secret-scrubber && bun test
 	cd marketplace && bun test
 
-# The marketplace list (see Marketplace in README.md): build dist/ from the entries.
+# The marketplace lists (see Marketplace in README.md): build marketplace/dist/ from the entries, to look at.
 marketplace:
 	bun marketplace/tool/main.ts build
 
-# Every entry rule that needs no network; fails when marketplace/dist/ is stale.
+# Every entry rule that needs no network.
 marketplace-check:
 	bun marketplace/tool/main.ts check
 

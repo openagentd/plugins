@@ -1,7 +1,7 @@
 // The marketplace's checker and builder. Run from the repository root:
 //
-//   bun marketplace/tool/main.ts build      write marketplace/dist/ from the entries
-//   bun marketplace/tool/main.ts check      every rule that needs no network, and a stale dist/
+//   bun marketplace/tool/main.ts build      write marketplace/dist/ from the entries (CI publishes it to the dist branch)
+//   bun marketplace/tool/main.ts check      every rule that needs no network
 //   bun marketplace/tool/main.ts plugins    fetch each plugin's source at its rev and compare its pins
 //   bun marketplace/tool/main.ts connect    test-connect each connector
 
@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
-import { build, staleDist } from "./list.ts";
+import { build } from "./list.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -34,9 +34,8 @@ function cmdBuild(): number {
 
 function cmdCheck(): number {
 	const b = build(ROOT);
-	const stale = staleDist(ROOT, b).map((f) => `marketplace/${f} is stale: run make marketplace and commit it`);
-	if (report([...b.problems, ...stale])) return 1;
-	console.log(`✓ ${counts(b)}; dist/ is up to date`);
+	if (report(b.problems)) return 1;
+	console.log(`✓ ${counts(b)}`);
 	return 0;
 }
 

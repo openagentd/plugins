@@ -128,13 +128,3 @@ export function build(root: string): Built {
 	}
 	return { dist, entries, problems };
 }
-
-/** The dist/ files that differ from a fresh build. */
-export function staleDist(root: string, built: Built): string[] {
-	return Object.entries(built.dist)
-		.filter(([file, body]) => {
-			const path = join(root, "dist", file);
-			return !existsSync(path) || readFileSync(path, "utf8") !== body;
-		})
-		.map(([file]) => `dist/${file}`);
-}

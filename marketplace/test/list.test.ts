@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build, staleDist } from "../tool/list.ts";
+import { build } from "../tool/list.ts";
 
 const REV = "8ed688b10c0ed65d3d6126ceeafd77a5fb65b1a7";
 const SHA = "a".repeat(64);
@@ -57,17 +57,6 @@ describe("building the lists", () => {
 		const b = build(r);
 		expect(b.problems.length).toBe(3);
 		expect(JSON.parse(b.dist["plugins.json"] as string).plugins).toEqual([]);
-	});
-
-	test("dist is stale until it holds exactly the build", () => {
-		const r = root({ "plugins/alpha.json": plugin("alpha") });
-		const b = build(r);
-		expect(staleDist(r, b)).toEqual(["dist/connectors.json", "dist/plugins.json"]);
-		mkdirSync(join(r, "dist"));
-		for (const [f, body] of Object.entries(b.dist)) writeFileSync(join(r, "dist", f), body);
-		expect(staleDist(r, b)).toEqual([]);
-		writeFileSync(join(r, "dist", "plugins.json"), `${b.dist["plugins.json"]} `);
-		expect(staleDist(r, b)).toEqual(["dist/plugins.json"]);
 	});
 
 	const ids = (b: ReturnType<typeof build>) => JSON.parse(b.dist["plugins.json"] as string).plugins.map((p: { id: string }) => p.id);
