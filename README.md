@@ -1,22 +1,26 @@
 # OpenAgentd plugins
 
-First-party plugins for [OpenAgentd](https://github.com/lthoangg/openagentd), one folder per plugin.
+First-party plugins for [OpenAgentd](https://github.com/lthoangg/openagentd), one folder per plugin
+under `plugins/`.
 
 | Plugin | What it adds |
 |---|---|
-| [`media`](media/) | Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video |
-| [`claude-code`](claude-code/) | Hand coding tasks to the Claude Code CLI (`claude`) as a background command |
-| [`codex`](codex/) | Hand coding tasks to the Codex CLI (`codex`) as a background command |
-| [`antigravity`](antigravity/) | Hand coding tasks to the Antigravity CLI (`agy`) as a background command |
-| [`secret-scrubber`](secret-scrubber/) | Redacts credentials from tool results before the model sees them |
+| [`media-generation`](plugins/media-generation/) | Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video |
+| [`claude-code`](plugins/claude-code/) | Hand coding tasks to the Claude Code CLI (`claude`) as a background command |
+| [`codex`](plugins/codex/) | Hand coding tasks to the Codex CLI (`codex`) as a background command |
+| [`antigravity`](plugins/antigravity/) | Hand coding tasks to the Antigravity CLI (`agy`) as a background command |
+| [`secret-scrubber`](plugins/secret-scrubber/) | Redacts credentials from tool results before the model sees them |
 
-Install one from a clone:
+Install one from the Marketplace in OpenAgentd (**Settings → Plugins**), or
+from a terminal by its marketplace name, which installs the same version:
 
 ```bash
-agentd plugin add ./media
+agentd plugin add media-generation
 ```
 
-or, once this repository is published, from its URL with `--path media`.
+From a clone, `agentd plugin add ./plugins/media-generation` installs your working copy,
+and `agentd plugin add https://github.com/openagentd/plugins.git --path plugins/media-generation`
+installs the latest `main`.
 
 ## Marketplace
 
@@ -116,7 +120,7 @@ the model). Your app's sessions and installed plugins are not touched.
 
 ```bash
 make try AGENTD=../openagentd/appv3/target/debug/agentd \
-  PLUGINS="media secret-scrubber" \
+  PLUGINS="media-generation secret-scrubber" \
   MODELS="openai:gpt-5-mini"
 ```
 

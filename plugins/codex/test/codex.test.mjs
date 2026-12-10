@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import { join } from "node:path";
-import { tmp, fakeCli, lastCall, runScript, gitRepo } from "../../shared/testkit.mjs";
+import { tmp, fakeCli, lastCall, runScript, gitRepo } from "../../../shared/testkit.mjs";
 
 const SCRIPT = join(import.meta.dirname, "..", "skills", "codex", "scripts", "codex.mjs");
 const fixture = (name) => join(import.meta.dirname, "fixtures", name);

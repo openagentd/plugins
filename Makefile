@@ -9,9 +9,9 @@ check:
 	node scripts/sync.mjs --check
 
 test: check
-	node --test "shared/*.test.mjs" "*/test/*.test.mjs"
-	cd media && bun test
-	cd secret-scrubber && bun test
+	node --test "shared/*.test.mjs" "plugins/*/test/*.test.mjs"
+	cd plugins/media-generation && bun test
+	cd plugins/secret-scrubber && bun test
 	cd marketplace && bun test
 
 # The marketplace list (see Marketplace in README.md): build dist/ from the entries.
@@ -34,6 +34,6 @@ marketplace-connect:
 typecheck:
 	tsc -p .
 
-# Run plugins on a local OpenAgentd build with your sign-ins: make try AGENTD=<path> PLUGINS="media secret-scrubber" MODELS="<provider:model>"
+# Run plugins on a local OpenAgentd build with your sign-ins: make try AGENTD=<path> PLUGINS="media-generation secret-scrubber" MODELS="<provider:model>"
 try:
 	node scripts/try-local.mjs --agentd $(AGENTD) $(foreach p,$(PLUGINS),--plugin $(p)) $(foreach m,$(MODELS),--model $(m))

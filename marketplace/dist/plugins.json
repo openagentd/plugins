@@ -2,20 +2,20 @@
   "version": 1,
   "plugins": [
     {
-      "id": "openagentd-media",
-      "name": "Media",
+      "id": "media-generation",
+      "name": "Media generation",
       "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
       "category": "media",
       "author": "OpenAgentd",
       "homepage": "https://github.com/openagentd/plugins/tree/main/media",
       "source": "https://github.com/openagentd/plugins.git",
-      "path": "media",
+      "path": "media-generation",
       "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
       "sha256": "585fc95cf577c1dad3e87f763ca7519c882e35f226284200ac2a720fdafcd2fa",
       "min_app": "3.68.0"
     },
     {
-      "id": "openagentd-claude-code",
+      "id": "claude-code",
       "name": "Claude Code",
       "description": "Hand coding tasks to the Claude Code CLI (claude) as a background command, in a folder you name.",
       "category": "dev",
@@ -28,7 +28,7 @@
       "min_app": "3.68.0"
     },
     {
-      "id": "openagentd-codex",
+      "id": "codex",
       "name": "Codex",
       "description": "Hand coding tasks to the Codex CLI (codex) as a background command, in a folder you name.",
       "category": "dev",
@@ -41,7 +41,7 @@
       "min_app": "3.68.0"
     },
     {
-      "id": "openagentd-antigravity",
+      "id": "antigravity",
       "name": "Antigravity",
       "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
       "category": "dev",

@@ -1,12 +1,12 @@
 ---
 name: media
-description: Create or edit images and generate videos with the openagentd-media plugin's generate_image and generate_video tools. Use when the user asks to draw, design, render, edit or animate something.
+description: Create or edit images and generate videos with the media-generation plugin's generate_image and generate_video tools. Use when the user asks to draw, design, render, edit or animate something.
 ---
 
 # Image and video generation
 
-The tools belong to the `openagentd-media` plugin. Reach them through the
-`mcp` tool with `server: "openagentd-media"`:
+The tools belong to the `media-generation` plugin. Reach them through the
+`mcp` tool with `server: "media-generation"`:
 
 - `action: "search"` with an empty query lists them with their schemas.
 - `action: "call"`, `tool: "generate_image"` creates an image from `prompt`,
@@ -23,7 +23,7 @@ the image or video inline.
 When a call returns `Error: …`:
 
 - **not configured / provider not supported**: the model is set in Settings →
-  Plugins → openagentd-media as `provider:name` (image providers: `openai`,
+  Plugins → media-generation as `provider:name` (image providers: `openai`,
   `codex`, `googlegenai`; video: `googlegenai`). Tell the user what to set.
 - **no API key / not signed in**: the plugin uses the key or ChatGPT sign-in
   the user saved under Settings → Models. Relay the message; don't ask for the

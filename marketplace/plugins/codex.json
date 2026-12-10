@@ -1,5 +1,5 @@
 {
-  "id": "openagentd-codex",
+  "id": "codex",
   "name": "Codex",
   "description": "Hand coding tasks to the Codex CLI (codex) as a background command, in a folder you name.",
   "category": "dev",

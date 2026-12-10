@@ -9,9 +9,21 @@ Matches become `[REDACTED]`; the log records only how many.
 This is the folder-plugin (plugin API 2) version of the single-file
 `secret_scrubber.ts`, with the same detectors.
 
+## Install
+
+In OpenAgentd, open **Settings → Plugins** and choose **Add** next to
+Secret scrubber in the Marketplace. The agent installs the exact version the
+marketplace lists, and shows you what the plugin adds before it installs.
+
+From a terminal, the same version by its marketplace name:
+
+```bash
+agentd plugin add secret-scrubber
+```
+
 ## Move from the single file
 
-1. `agentd plugin add ./secret-scrubber`
+1. Install the plugin (above).
 2. Rename `<config>/plugins/secret_scrubber.ts` to `secret_scrubber.ts.old`.
 3. Restart OpenAgentd.
 

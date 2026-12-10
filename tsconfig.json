@@ -9,5 +9,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["types/openagentd.d.ts", "*/dev.openagentd/*.ts"]
+  "include": ["types/openagentd.d.ts", "plugins/*/dev.openagentd/*.ts"]
 }

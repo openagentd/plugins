@@ -1,5 +1,5 @@
 {
-  "name": "openagentd-media",
+  "name": "media-generation",
   "private": true,
   "type": "module",
   "scripts": {

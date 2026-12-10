@@ -1,5 +1,5 @@
 {
-  "id": "openagentd-claude-code",
+  "id": "claude-code",
   "name": "Claude Code",
   "description": "Hand coding tasks to the Claude Code CLI (claude) as a background command, in a folder you name.",
   "category": "dev",

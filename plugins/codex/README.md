@@ -1,4 +1,4 @@
-# openagentd-codex
+# codex
 
 Lets OpenAgentd agents hand coding tasks to the [Codex](https://developers.openai.com/codex/cli) CLI
 (`codex`). The plugin is a skill and a small Node.js script. The agent runs the
@@ -8,8 +8,14 @@ id to resume the conversation with, and the files that changed.
 
 ## Install
 
+In OpenAgentd, open **Settings → Plugins** and choose **Add** next to
+Codex in the Marketplace. The agent installs the exact version the
+marketplace lists, and shows you what the plugin adds before it installs.
+
+From a terminal, the same version by its marketplace name:
+
 ```bash
-agentd plugin add /path/to/openagentd-plugins/codex
+agentd plugin add codex
 ```
 
 It needs:

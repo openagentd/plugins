@@ -1,5 +1,5 @@
 {
-  "id": "openagentd-antigravity",
+  "id": "antigravity",
   "name": "Antigravity",
   "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
   "category": "dev",

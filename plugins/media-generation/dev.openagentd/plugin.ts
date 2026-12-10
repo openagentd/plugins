@@ -1,6 +1,6 @@
-// openagentd-media: `generate_image` and `generate_video`, saved into the
+// media-generation: `generate_image` and `generate_video`, saved into the
 // workspace of the session that calls them. Agents reach them through the
-// `mcp` tool (server `openagentd-media`); the `media` skill tells them how.
+// `mcp` tool (server `media-generation`); the `media` skill tells them how.
 
 import { credentials, defineTool, fetch, log, settings, sleep, type Plugin } from "openagentd";
 import {

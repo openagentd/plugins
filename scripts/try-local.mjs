@@ -6,26 +6,29 @@
 // each plugin runs, that each provider lists models and usage, and runs one
 // turn per model.
 //
-//   node scripts/try-local.mjs --agentd <path to agentd> --plugin media \
+//   node scripts/try-local.mjs --agentd <path to agentd> --plugin media-generation \
 //     --plugin secret-scrubber --model <provider:model>
 //
 // --prompt sets the turn's prompt; --keep leaves the server running and prints its address.
 import { spawn } from "node:child_process"
-import { cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { randomBytes } from "node:crypto"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
-import { basename, join, resolve } from "node:path"
+import { basename, dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 
 const argv = process.argv.slice(2)
 const all = (n) => argv.flatMap((a, i) => (a === `--${n}` ? [argv[i + 1]] : []))
 const opt = (n, d) => all(n).at(-1) ?? d
 const agentd = opt("agentd", "agentd")
-const plugins = all("plugin").map((p) => resolve(p))
+// A bare name (media-generation) is that plugin in this repository's plugins/ folder; anything else is a path.
+const repoPlugins = join(dirname(fileURLToPath(import.meta.url)), "..", "plugins")
+const plugins = all("plugin").map((p) => (!p.includes("/") && existsSync(join(repoPlugins, p)) ? join(repoPlugins, p) : resolve(p)))
 const models = all("model")
 const keep = argv.includes("--keep")
 if (!plugins.length) {
-  console.error("usage: try-local.mjs --agentd <path> --plugin <folder>… [--model provider:model]… [--prompt text] [--keep]")
+  console.error("usage: try-local.mjs --agentd <path> --plugin <name or folder>… [--model provider:model]… [--prompt text] [--keep]")
   process.exit(2)
 }
 

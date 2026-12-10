@@ -74,7 +74,7 @@ export function parseModel(value: string, kind: "image" | "video"): { provider: 
   const provider = i > 0 ? text.slice(0, i).trim() : "";
   const model = i > 0 ? text.slice(i + 1).trim() : "";
   if (!provider || !model) {
-    throw new MediaError(`${kind} generation is not configured: set the ${kind} model as 'provider:name' (e.g. ${kind === "image" ? "'openai:gpt-image-1'" : "'googlegenai:veo-3.1-generate-preview'"}) in Settings → Plugins → openagentd-media.`);
+    throw new MediaError(`${kind} generation is not configured: set the ${kind} model as 'provider:name' (e.g. ${kind === "image" ? "'openai:gpt-image-1'" : "'googlegenai:veo-3.1-generate-preview'"}) in Settings → Plugins → media-generation.`);
   }
   const allowed: readonly string[] = kind === "image" ? IMAGE_PROVIDERS : VIDEO_PROVIDERS;
   if (!allowed.includes(provider)) {

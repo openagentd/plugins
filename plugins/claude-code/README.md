@@ -1,4 +1,4 @@
-# openagentd-claude-code
+# claude-code
 
 Lets OpenAgentd agents hand coding tasks to the [Claude Code](https://code.claude.com/docs/en/setup) CLI
 (`claude`). The plugin is a skill and a small Node.js script. The agent runs the
@@ -8,8 +8,14 @@ id to resume the conversation with, and the files that changed.
 
 ## Install
 
+In OpenAgentd, open **Settings → Plugins** and choose **Add** next to
+Claude Code in the Marketplace. The agent installs the exact version the
+marketplace lists, and shows you what the plugin adds before it installs.
+
+From a terminal, the same version by its marketplace name:
+
 ```bash
-agentd plugin add /path/to/openagentd-plugins/claude-code
+agentd plugin add claude-code
 ```
 
 It needs:

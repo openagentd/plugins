@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "openagentd-media",
+  "name": "media-generation",
   "version": "0.1.0",
   "description": "Image and video generation for OpenAgentd agents: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
   "author": { "name": "Hoang Le", "url": "https://github.com/lthoangg" },

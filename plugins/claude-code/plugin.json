@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "openagentd-claude-code",
+  "name": "claude-code",
   "version": "0.1.0",
   "description": "Hand coding tasks to the Claude Code CLI (`claude`) as a background command: it works in a folder you name, and the session wakes with its answer and a resume id.",
   "author": { "name": "Hoang Le", "url": "https://github.com/lthoangg" },

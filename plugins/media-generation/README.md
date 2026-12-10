@@ -1,4 +1,4 @@
-# openagentd-media
+# media-generation
 
 Image and video generation for OpenAgentd agents, as a plugin. It adds two
 tools, `generate_image` and `generate_video`, which save their result in the
@@ -12,8 +12,14 @@ agent how to use them.
 
 ## Install
 
+In OpenAgentd, open **Settings → Plugins** and choose **Add** next to
+Media generation in the Marketplace. The agent installs the exact version the
+marketplace lists, and shows you what the plugin adds before it installs.
+
+From a terminal, the same version by its marketplace name:
+
 ```bash
-agentd plugin add /path/to/openagentd-plugins/media
+agentd plugin add media-generation
 ```
 
 The summary asks for:
@@ -22,11 +28,11 @@ The summary asks for:
 - **workspace: write**: to read input images from, and save results into, the calling session's workspace.
 - **credentials: openai, codex, googlegenai**: the keys and ChatGPT sign-in you already saved under Settings → Models. Nothing is stored by the plugin.
 
-Then pick the models under **Settings → Plugins → openagentd-media**
+Then pick the models under **Settings → Plugins → media-generation**
 (`provider:name`, e.g. `openai:gpt-image-1`, `codex:gpt-5.4`,
 `googlegenai:gemini-3.1-flash-image-preview`, `googlegenai:veo-3.1-generate-preview`).
 
-Agents call the tools through the `mcp` tool with `server: "openagentd-media"`.
+Agents call the tools through the `mcp` tool with `server: "media-generation"`.
 
 ## Requirements
 

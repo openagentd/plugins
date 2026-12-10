@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const COPIES = ["claude-code", "codex", "antigravity"].map((p) => join(p, "skills", p, "scripts", "runner.mjs"));
+export const COPIES = ["claude-code", "codex", "antigravity"].map((p) => join("plugins", p, "skills", p, "scripts", "runner.mjs"));
 
 const source = readFileSync(join(root, "shared", "runner.mjs"), "utf8");
 const check = process.argv.includes("--check");
