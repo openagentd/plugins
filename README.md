@@ -91,7 +91,7 @@ make marketplace-plugins  # fetch each plugin at its rev; its manifest name and 
 make marketplace-connect  # test-connect each connector, as its auth says it behaves
 ```
 
-Pull requests run all four (the connector test only when a connector changed).
+Pull requests run the last three (the connector test only when a connector changed).
 A list is sorted by id, and an id is used once.
 
 ## Develop
