@@ -1,0 +1,64 @@
+name: marketplace
+
+# Checks every marketplace entry and that marketplace/dist/ is built from them.
+# openagentd.dev reads dist/ from main itself, so nothing is deployed here.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      - name: Tests
+        run: make test
+      - name: Entry rules and a stale dist
+        run: make marketplace-check
+      # Only while this repository is private: lets git fetch it by its https
+      # URL, as a user's app will once it is public. Scoped to this repository.
+      - name: Read access for git
+        if: github.event.repository.private
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config --global http.https://github.com/openagentd/plugins.git/.extraheader \
+            "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+      - name: Each plugin's pins against its source
+        run: make marketplace-plugins
+
+  connect:
+    # Test-connects the connectors when a pull request changes one; the
+    # servers are other people's, so unrelated changes do not wait on them.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+      - name: Test-connect the connectors
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE"...HEAD -- marketplace/connectors; then
+            echo "No connector changed."
+          else
+            make marketplace-connect
+          fi
