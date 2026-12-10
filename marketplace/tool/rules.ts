@@ -68,7 +68,7 @@ export function connectorProblems(e: unknown): string[] {
 	if ("previous_urls" in e && !(Array.isArray(e.previous_urls) && e.previous_urls.every(isHttps))) {
 		p.push("previous_urls must be a list of https addresses");
 	}
-	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 3.68.0");
+	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 4.0.0");
 	const auth = e.auth;
 	if (isObj(auth)) {
 		p.push(...unknownFields(auth, AUTH_FIELDS, "auth."));
@@ -121,6 +121,6 @@ export function pluginProblems(e: unknown): string[] {
 	}
 	if (!hex(e.rev, [40, 64])) p.push("rev must be a full commit id: 40 or 64 lowercase hex");
 	if (!hex(e.sha256, [64])) p.push("sha256 must be the plugin's fingerprint: 64 lowercase hex");
-	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 3.68.0");
+	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 4.0.0");
 	return p;
 }

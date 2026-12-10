@@ -9,5 +9,5 @@
   "path": "plugins/antigravity",
   "rev": "c8568be641518d1dd0e43339867521d527410cdc",
   "sha256": "fa39473c15d234461166a7d4720b9000754c1c156eb1db92a86abd5e74ea20a3",
-  "min_app": "3.68.0"
+  "min_app": "4.0.0"
 }

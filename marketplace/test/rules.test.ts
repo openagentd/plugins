@@ -48,7 +48,7 @@ describe("plugin entries", () => {
 					author: "OpenAgentd",
 					category: "dev",
 					homepage: "https://github.com/openagentd/plugins/tree/main/release-notes",
-					min_app: "3.68.0",
+					min_app: "4.0.0",
 					rev: "a".repeat(64),
 				}),
 			),
@@ -155,7 +155,7 @@ describe("connector entries", () => {
 				connector({
 					auth: { header: "Authorization", template: "Bearer {key}", key_url: "https://x.dev/keys", key_label: "API key" },
 					previous_urls: ["https://mcp.notion.com/sse"],
-					min_app: "3.68.0",
+					min_app: "4.0.0",
 				}),
 			),
 		).toEqual([]);
@@ -176,7 +176,7 @@ describe("connector entries", () => {
 		{ url: "https://u:p@mcp.notion.com/mcp" },
 		{ previous_urls: ["http://old"] },
 		{ previous_urls: "https://old" },
-		{ min_app: "3.68" },
+		{ min_app: "4.0" },
 		{ auth: "basic" },
 		{ auth: { header: "Bad Header", template: "{key}" } },
 		{ auth: { header: "X-Key", template: "no placeholder" } },

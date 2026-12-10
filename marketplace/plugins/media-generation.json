@@ -9,5 +9,5 @@
   "path": "plugins/media-generation",
   "rev": "c8568be641518d1dd0e43339867521d527410cdc",
   "sha256": "e2bbfdeaa239b5caee7a916c223c4eaa9ac1cb50ce43c789e78f8fc77d6c5245",
-  "min_app": "3.68.0"
+  "min_app": "4.0.0"
 }

@@ -59,7 +59,7 @@ Add or change an entry with a pull request.
 - `previous_urls`: optional, earlier `https` addresses of the same server.
 - `icon`: optional, one SVG path (commands and numbers only, at most 4096
   characters) and a `view_box` of four numbers.
-- `min_app`: optional, the oldest app version that shows it, like `3.68.0`.
+- `min_app`: optional, the oldest app version that shows it, like `4.0.0`.
 
 ### A plugin
 
@@ -69,7 +69,7 @@ Add or change an entry with a pull request.
  "category": "security", "author": "OpenAgentd",
  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/secret-scrubber",
  "source": "https://github.com/openagentd/plugins.git", "path": "plugins/secret-scrubber",
- "rev": "<full commit id>", "sha256": "<fingerprint>", "min_app": "3.68.0"}
+ "rev": "<full commit id>", "sha256": "<fingerprint>", "min_app": "4.0.0"}
 ```
 
 - `id`: the connector id rule, and equal to the `name` in the plugin's
