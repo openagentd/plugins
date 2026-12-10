@@ -18,6 +18,82 @@ agentd plugin add ./media
 
 or, once this repository is published, from its URL with `--path media`.
 
+## Marketplace
+
+This repository is the source of the OpenAgentd marketplace: the ready-made
+connectors and the plugins listed in Settings in the app and on openagentd.dev.
+Add or change an entry with a pull request.
+
+- `marketplace/connectors/<id>.json`: one connector (a remote MCP server).
+- `marketplace/plugins/<id>.json`: one plugin, pinned to a commit.
+- `marketplace/dist/`: the two lists the site serves, built from the entries.
+  Don't edit them; run `make marketplace` and commit the result.
+
+### A connector
+
+```json
+{"id": "notion", "name": "Notion", "category": "work",
+ "description": "Pages and databases in your workspace.",
+ "example": "Write today's release notes into the Changelog page.",
+ "url": "https://mcp.notion.com/mcp", "auth": "oauth",
+ "icon": {"path": "M…", "view_box": "0 0 24 24"}}
+```
+
+- `id`: lowercase letters, digits and `-`, starting with a letter, at most 40
+  characters. The file is named `<id>.json`.
+- `name` (at most 60 characters) and `description` (at most 300) are required.
+  `example` (at most 160) and `category` (at most 30) are optional.
+- `url`: `https`, with no user name or password in it.
+- `auth`: `none` (the server answers without signing in), `oauth` (it asks for
+  sign-in and offers automatic client registration), or a key:
+  `{"header": "Authorization", "template": "Bearer {key}", "key_url": "https://…", "key_label": "API key"}`.
+- `previous_urls`: optional, earlier `https` addresses of the same server.
+- `icon`: optional, one SVG path (commands and numbers only, at most 4096
+  characters) and a `view_box` of four numbers.
+- `min_app`: optional, the oldest app version that shows it, like `3.68.0`.
+
+### A plugin
+
+```json
+{"id": "secret-scrubber", "name": "Secret scrubber",
+ "description": "Redacts credentials from tool results before the model sees them.",
+ "category": "security", "author": "OpenAgentd",
+ "homepage": "https://github.com/openagentd/plugins/tree/main/secret-scrubber",
+ "source": "https://github.com/openagentd/plugins.git", "path": "secret-scrubber",
+ "rev": "<full commit id>", "sha256": "<fingerprint>", "min_app": "3.68.0"}
+```
+
+- `id`: the connector id rule, and equal to the `name` in the plugin's
+  `plugin.json`.
+- `name`: plain words only (letters, digits, spaces and `-` `.` `'` `&` `+`), at
+  most 60 characters. It goes into the chat message the app drafts for Add.
+- `description` (at most 300 characters) is required. `category` (at most 30),
+  `author` (at most 60), `homepage` (`https`) and `min_app` are optional.
+- `source`: the git URL, `https` with no user name or password, using only
+  `A–Z a–z 0–9 . _ ~ : / @ % + -`.
+- `path`: the plugin's folder in `source`, when it is not the root. Relative,
+  the same characters, with no empty, `.` or `..` parts.
+- `rev`: the full commit id (40 or 64 lowercase hex). Pin a commit already on
+  the source's main branch, so it stays fetchable.
+- `sha256`: the plugin's fingerprint (`agentd-plugin-tree-v1`) at that commit.
+  `agentd plugin check <folder>` prints it as `sha256 (marketplace)`.
+
+The app installs a plugin with
+`agentd plugin add <source> --path <path> --rev <rev> --sha256 <sha256>`, which
+refuses any other files, and shows the user what the plugin adds first.
+
+### Checks
+
+```bash
+make marketplace          # build marketplace/dist/ from the entries
+make marketplace-check    # every rule above, and that dist/ is up to date
+make marketplace-plugins  # fetch each plugin at its rev; its manifest name and fingerprint must match
+make marketplace-connect  # test-connect each connector, as its auth says it behaves
+```
+
+Pull requests run all four (the connector test only when a connector changed).
+A list is sorted by id, and an id is used once.
+
 ## Develop
 
 ```bash
