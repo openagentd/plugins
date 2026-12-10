@@ -2,16 +2,16 @@
   "version": 1,
   "plugins": [
     {
-      "id": "openagentd-antigravity",
-      "name": "Antigravity",
-      "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
-      "category": "dev",
+      "id": "openagentd-media",
+      "name": "Media",
+      "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
+      "category": "media",
       "author": "OpenAgentd",
-      "homepage": "https://github.com/openagentd/plugins/tree/main/antigravity",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/media",
       "source": "https://github.com/openagentd/plugins.git",
-      "path": "antigravity",
+      "path": "media",
       "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
-      "sha256": "4c8425c8d0495b4d1364d5fd57802af3ccc1bf49b2cf5e4d44deb75f8df07548",
+      "sha256": "585fc95cf577c1dad3e87f763ca7519c882e35f226284200ac2a720fdafcd2fa",
       "min_app": "3.68.0"
     },
     {
@@ -41,16 +41,16 @@
       "min_app": "3.68.0"
     },
     {
-      "id": "openagentd-media",
-      "name": "Media",
-      "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
-      "category": "media",
+      "id": "openagentd-antigravity",
+      "name": "Antigravity",
+      "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
+      "category": "dev",
       "author": "OpenAgentd",
-      "homepage": "https://github.com/openagentd/plugins/tree/main/media",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/antigravity",
       "source": "https://github.com/openagentd/plugins.git",
-      "path": "media",
+      "path": "antigravity",
       "rev": "06660ee75a9655b5518cce4bad2956cb726f1951",
-      "sha256": "585fc95cf577c1dad3e87f763ca7519c882e35f226284200ac2a720fdafcd2fa",
+      "sha256": "4c8425c8d0495b4d1364d5fd57802af3ccc1bf49b2cf5e4d44deb75f8df07548",
       "min_app": "3.68.0"
     },
     {

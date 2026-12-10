@@ -1,6 +1,9 @@
 // Reads marketplace/connectors/*.json and marketplace/plugins/*.json, one
 // entry per file named after its id, and builds the two lists the site
 // serves: dist/connectors.json and dist/plugins.json (contract v1).
+//
+// The app shows a list in its own order, so marketplace/order.json sets it:
+// the ids it names come first, in its order; any other entry follows, by id.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -15,6 +18,8 @@ export const KINDS = {
 } as const;
 export type Kind = keyof typeof KINDS;
 
+const ORDER_FILE = "order.json";
+
 export type Built = {
 	/** File name under dist/ → its exact contents. */
 	dist: Record<string, string>;
@@ -23,7 +28,7 @@ export type Built = {
 };
 
 /** The entries of one kind, sorted by id, and what is wrong with them. */
-export function loadKind(root: string, kind: Kind): { entries: Obj[]; problems: string[] } {
+export function loadKind(root: string, kind: Kind): { entries: Obj[]; ids: Set<string>; problems: string[] } {
 	const dir = join(root, kind);
 	const problems: string[] = [];
 	const entries: Obj[] = [];
@@ -56,7 +61,36 @@ export function loadKind(root: string, kind: Kind): { entries: Obj[]; problems: 
 		if (own.length === 0) entries.push(value);
 	}
 	entries.sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
-	return { entries, problems };
+	return { entries, ids: new Set(seen.keys()), problems };
+}
+
+/** The curated order of each kind from order.json (none when it is missing), and what is wrong with it. */
+export function loadOrder(root: string): { order: Record<Kind, string[]>; problems: string[] } {
+	const order = { connectors: [], plugins: [] } as Record<Kind, string[]>;
+	const path = join(root, ORDER_FILE);
+	if (!existsSync(path)) return { order, problems: [] };
+	const shape = `${ORDER_FILE}: must be {"connectors": [ids], "plugins": [ids]}`;
+	let doc: unknown;
+	try {
+		doc = JSON.parse(readFileSync(path, "utf8"));
+	} catch (e) {
+		return { order, problems: [`${ORDER_FILE}: not JSON: ${(e as Error).message}`] };
+	}
+	if (!isObj(doc) || Object.keys(doc).some((k) => !(k in KINDS))) return { order, problems: [shape] };
+	for (const kind of Object.keys(KINDS) as Kind[]) {
+		const ids = doc[kind] ?? [];
+		if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return { order, problems: [shape] };
+		order[kind] = ids;
+	}
+	return { order, problems: [] };
+}
+
+/** `entries` (sorted by id) with the ids `first` names moved to the front, in that order. */
+function curated(entries: Obj[], first: string[]): Obj[] {
+	const rank = new Map(first.map((id, i) => [id, i]));
+	const listed = entries.filter((e) => rank.has(String(e.id)));
+	listed.sort((a, b) => (rank.get(String(a.id)) as number) - (rank.get(String(b.id)) as number));
+	return [...listed, ...entries.filter((e) => !rank.has(String(e.id)))];
 }
 
 /** The entry with its fields in the contract's order. */
@@ -76,11 +110,19 @@ export function build(root: string): Built {
 	const problems: string[] = [];
 	const dist: Record<string, string> = {};
 	const entries = {} as Record<Kind, Obj[]>;
+	const { order, problems: orderProblems } = loadOrder(root);
+	problems.push(...orderProblems);
 	for (const kind of Object.keys(KINDS) as Kind[]) {
 		const loaded = loadKind(root, kind);
 		problems.push(...loaded.problems);
-		entries[kind] = loaded.entries;
-		const body = render(kind, loaded.entries);
+		const named = new Set<string>();
+		for (const id of order[kind]) {
+			if (named.has(id)) problems.push(`${ORDER_FILE}: ${kind} names ${id} twice`);
+			else if (!loaded.ids.has(id)) problems.push(`${ORDER_FILE}: ${kind} names ${id}, which has no entry`);
+			named.add(id);
+		}
+		entries[kind] = curated(loaded.entries, order[kind]);
+		const body = render(kind, entries[kind]);
 		if (Buffer.byteLength(body) > MAX_LIST_BYTES) problems.push(`dist/${kind}.json: larger than ${MAX_LIST_BYTES / 1024} KB`);
 		dist[`${kind}.json`] = body;
 	}

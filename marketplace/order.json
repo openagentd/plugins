@@ -1,0 +1,4 @@
+{
+  "connectors": ["notion", "linear", "atlassian", "sentry", "supabase", "neon", "stripe", "posthog", "huggingface", "canva", "monday", "semgrep", "paypal", "tldraw"],
+  "plugins": ["openagentd-media", "openagentd-claude-code", "openagentd-codex", "openagentd-antigravity", "secret-scrubber"]
+}

@@ -69,4 +69,42 @@ describe("building the lists", () => {
 		writeFileSync(join(r, "dist", "plugins.json"), `${b.dist["plugins.json"]} `);
 		expect(staleDist(r, b)).toEqual(["dist/plugins.json"]);
 	});
+
+	const ids = (b: ReturnType<typeof build>) => JSON.parse(b.dist["plugins.json"] as string).plugins.map((p: { id: string }) => p.id);
+
+	test("order.json puts its ids first, in its order; the rest follow by id", () => {
+		const r = root({
+			"plugins/alpha.json": plugin("alpha"),
+			"plugins/beta.json": plugin("beta"),
+			"plugins/gamma.json": plugin("gamma"),
+			"plugins/delta.json": plugin("delta"),
+			"order.json": { connectors: [], plugins: ["gamma", "alpha"] },
+		});
+		const b = build(r);
+		expect(b.problems).toEqual([]);
+		expect(ids(b)).toEqual(["gamma", "alpha", "beta", "delta"]);
+		expect(b.entries.plugins.map((e) => e.id)).toEqual(["gamma", "alpha", "beta", "delta"]);
+	});
+
+	test("order.json may not name an id with no entry, or one twice", () => {
+		const r = root({
+			"plugins/alpha.json": plugin("alpha"),
+			"order.json": { connectors: ["ghost"], plugins: ["alpha", "alpha"] },
+		});
+		const p = build(r).problems.join("\n");
+		expect(p).toContain("order.json: connectors names ghost, which has no entry");
+		expect(p).toContain("order.json: plugins names alpha twice");
+	});
+
+	test("order.json must be {connectors: [ids], plugins: [ids]}", () => {
+		for (const bad of ["{ not json", { plugins: "alpha" }, { connectors: [1] }, { plugins: [], other: [] }]) {
+			const r = root({ "plugins/alpha.json": plugin("alpha"), "order.json": bad });
+			expect(build(r).problems.some((p) => p.startsWith("order.json:"))).toBe(true);
+		}
+	});
+
+	test("without order.json the lists are sorted by id", () => {
+		const r = root({ "plugins/beta.json": plugin("beta"), "plugins/alpha.json": plugin("alpha") });
+		expect(ids(build(r))).toEqual(["alpha", "beta"]);
+	});
 });

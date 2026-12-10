@@ -26,6 +26,9 @@ Add or change an entry with a pull request.
 
 - `marketplace/connectors/<id>.json`: one connector (a remote MCP server).
 - `marketplace/plugins/<id>.json`: one plugin, pinned to a commit.
+- `marketplace/order.json`: the order the app shows them in. The ids it names
+  come first; any other entry follows, sorted by id, so a new entry needs no
+  change here.
 - `marketplace/dist/`: the two lists the site serves, built from the entries.
   Don't edit them; run `make marketplace` and commit the result.
 
@@ -92,7 +95,7 @@ make marketplace-connect  # test-connect each connector, as its auth says it beh
 ```
 
 Pull requests run the last three (the connector test only when a connector changed).
-A list is sorted by id, and an id is used once.
+An id is used once, and `order.json` names only ids that have an entry, each once.
 
 ## Develop
 
