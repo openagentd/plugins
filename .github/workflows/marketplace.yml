@@ -27,6 +27,17 @@ jobs:
           bun-version: 1.4.0
       - name: Tests
         run: make test
+      - name: TypeScript plugins against the plugin API
+        run: bunx --bun -p typescript@6.0.3 tsc -p .
+      - name: Luau plugins against the plugin API
+        env:
+          LUAU_VERSION: "0.749"
+          LUAU_SHA256: f568cabf32f3ab69ce164de023cc0a089027092395b03ac66ec7093570f11bc4
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/luau.zip" "https://github.com/luau-lang/luau/releases/download/$LUAU_VERSION/luau-ubuntu.zip"
+          echo "$LUAU_SHA256  $RUNNER_TEMP/luau.zip" | sha256sum -c -
+          unzip -q -o "$RUNNER_TEMP/luau.zip" -d "$RUNNER_TEMP/luau"
+          PATH="$RUNNER_TEMP/luau:$PATH" make luau-check
       - name: Entry rules
         run: make marketplace-check
       - name: Each plugin's pins against its source
