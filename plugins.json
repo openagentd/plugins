@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "media-generation",
+      "name": "Media generation",
+      "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
+      "category": "media",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/media-generation",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/media-generation",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "e2bbfdeaa239b5caee7a916c223c4eaa9ac1cb50ce43c789e78f8fc77d6c5245",
+      "min_app": "4.0.0"
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "description": "Hand coding tasks to the Claude Code CLI (claude) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/claude-code",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/claude-code",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "ec0ae66d5aacf360eda5c30316b091088bb2c23e1a6d838703bb65290854fe12",
+      "min_app": "4.0.0"
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "description": "Hand coding tasks to the Codex CLI (codex) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/codex",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/codex",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "7829384a7d6315adf8ce87b6ba6c7493af5032ddf34c5357c4a39a0f6488ab50",
+      "min_app": "4.0.0"
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/antigravity",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/antigravity",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "fa39473c15d234461166a7d4720b9000754c1c156eb1db92a86abd5e74ea20a3",
+      "min_app": "4.0.0"
+    },
+    {
+      "id": "secret-scrubber",
+      "name": "Secret scrubber",
+      "description": "Redacts credentials from tool results before the model sees them: tokens, keys, passwords and sensitive environment variables.",
+      "category": "security",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/secret-scrubber",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/secret-scrubber",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "035eac1fe99a96a5bc05796a810605b684a9a0e6262652f1e97d6faff6fc79b1",
+      "min_app": "4.0.0"
+    }
+  ]
+}
