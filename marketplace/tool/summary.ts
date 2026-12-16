@@ -72,8 +72,8 @@ function capLines(c: Caps, minApp: unknown): string[] {
 }
 
 /** The change since the previous pin: what the app asks about, then what it does not ask about, then the rest. */
-function diffLines(before: Caps, after: Caps): string[] {
-	const changes = diffCaps(before, after);
+function diffLines(before: Caps, after: Caps, filesChanged: boolean): string[] {
+	const changes = diffCaps(before, after, filesChanged);
 	if (!changes.length) return ["- Nothing it adds or asks for changed."];
 	const widened = changes.filter((c) => c.widens);
 	const unasked = changes.filter((c) => c.unasked);
@@ -119,7 +119,7 @@ function pluginSection(c: Change, author: string, checkouts: Checkouts | null): 
 		lines.push("", "#### Changes since the previous pin", "");
 		const oldPath = typeof c.before.path === "string" ? c.before.path : "";
 		try {
-			lines.push(...diffLines(readCaps(join(checkouts.get(String(c.before.source), old), oldPath)), now));
+			lines.push(...diffLines(readCaps(join(checkouts.get(String(c.before.source), old), oldPath)), now, c.before.sha256 !== e.sha256));
 		} catch (err) {
 			lines.push(`- ✗ cannot fetch the previous pin \`${clean(old)}\`: ${clean((err as Error).message)}`);
 		}

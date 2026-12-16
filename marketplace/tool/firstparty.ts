@@ -171,7 +171,8 @@ export function firstPartyGate(repo: string, base: string, labelled: boolean): G
 			notes.push(`plugins/${name}: removed`);
 			continue;
 		}
-		const gated = diffCaps(capsAt(snapshot(repo, base, name), name), capsAt(after, name)).filter((c) => c.widens || (c.unasked && c.key !== "hostApis"));
+		// The pull request changes a file of this plugin, so its fingerprint changes.
+		const gated = diffCaps(capsAt(snapshot(repo, base, name), name), capsAt(after, name), true).filter((c) => c.widens || (c.unasked && c.key !== "hostApis"));
 		for (const c of gated) {
 			const line = `plugins/${name}: ${c.label} widens: adds ${c.added.join(", ")}`;
 			if (labelled) notes.push(`${line} (allowed by the ${LABEL} label)`);

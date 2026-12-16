@@ -36,11 +36,13 @@ export type Caps = {
 	dependencies: string[];
 	/** It has an entry file (`dev.openagentd/plugin.ts`, `.js` or `.luau`) that runs inside OpenAgentd. */
 	code: boolean;
+	/** Names of the MCP servers that run as a local process (stdio), outside the sandbox. */
+	stdioServers: string[];
 };
 
 export const NO_CAPS: Caps = {
 	engines: null, commands: [], keybindings: [], themes: [], panels: [], statusItems: [], settings: false,
-	tools: [], skills: [], mcpServers: [], permissions: {}, panelHosts: [], hooks: [], hostApis: [], dependencies: [], code: false,
+	tools: [], skills: [], mcpServers: [], permissions: {}, panelHosts: [], hooks: [], hostApis: [], dependencies: [], code: false, stdioServers: [],
 };
 
 const HOOKS = /["'](tool\.before|tool\.after|turn\.context|turn\.stopping)["']/g;
@@ -112,18 +114,25 @@ export function hostApisIn(source: string): string[] {
 	return uniqSorted(out);
 }
 
-function mcpServers(folder: string): string[] {
+/** Each MCP server with what the app compares between pins (command, arguments, environment names, folder; or address and headers). */
+function mcpServers(folder: string): { all: string[]; stdio: string[] } {
 	const doc = json(join(folder, "mcp.json"));
-	if (doc === undefined) return kind(join(folder, "mcp.json")) ? ["mcp.json is not readable JSON"] : [];
+	if (doc === undefined) return { all: kind(join(folder, "mcp.json")) ? ["mcp.json is not readable JSON"] : [], stdio: [] };
 	const all = isObj(doc) && isObj(doc.mcpServers) ? doc.mcpServers : {};
-	return Object.entries(all)
-		.map(([name, s]) => {
-			if (!isObj(s)) return `${str(name)} (malformed)`;
-			if (typeof s.url === "string") return `${str(name)} at ${str(s.url)}`;
-			const args = Array.isArray(s.args) ? s.args.map(str) : [];
-			return `${str(name)} runs ${[str(s.command), ...args].join(" ")}`;
-		})
-		.sort();
+	const stdio: string[] = [];
+	const lines = Object.entries(all).map(([name, s]) => {
+		if (!isObj(s)) return `${str(name)} (malformed)`;
+		if (typeof s.url === "string") {
+			const headers = isObj(s.headers) ? Object.entries(s.headers).map(([k, v]) => `${str(k)}: ${str(v)}`).sort() : [];
+			return `${str(name)} at ${str(s.url)}${headers.length ? ` with headers ${headers.join(", ")}` : ""}`;
+		}
+		stdio.push(str(name));
+		const args = Array.isArray(s.args) ? s.args.map(str) : [];
+		const env = isObj(s.env) ? Object.keys(s.env).map(str).sort() : [];
+		const cwd = typeof s.cwd === "string" ? ` in ${str(s.cwd)}` : "";
+		return `${str(name)} runs ${[str(s.command), ...args].join(" ")}${env.length ? ` with env ${env.join(", ")}` : ""}${cwd}`;
+	});
+	return { all: lines.sort(), stdio: uniqSorted(stdio) };
 }
 
 function dependencies(folder: string): string[] {
@@ -150,6 +159,7 @@ export function readCaps(folder: string): Caps {
 		const g = grants(k, perms[k]);
 		if (g.length) permissions[str(k)] = g;
 	}
+	const servers = mcpServers(folder);
 	const pages = [...list(c.panels), ...(isObj(c.settings) ? [c.settings] : [])];
 	const panelHosts = pages.flatMap((p) => {
 		const csp = isObj(p.csp) ? p.csp : {};
@@ -169,7 +179,8 @@ export function readCaps(folder: string): Caps {
 		settings: isObj(c.settings),
 		tools: uniqSorted(sources.flatMap((s) => [...s.matchAll(TOOL_NAME)].map((m) => m[1] as string))),
 		skills: uniqSorted(skills.map(str)),
-		mcpServers: mcpServers(folder),
+		mcpServers: servers.all,
+		stdioServers: servers.stdio,
 		permissions,
 		panelHosts: uniqSorted(panelHosts),
 		hooks: uniqSorted(sources.flatMap((s) => [...s.matchAll(HOOKS)].map((m) => m[1] as string))),
@@ -240,8 +251,12 @@ export function lists(c: Caps): Record<string, string[]> {
 
 export const labelOf = (key: string) => LABELS[key] ?? `Permission \`${key.replace(/^permissions\./, "")}\``;
 
-/** What changed from `before` to `after`. An addition to a widening key widens; a new version of a dependency does not. */
-export function diffCaps(before: Caps, after: Caps): CapChange[] {
+/**
+ * What changed from `before` to `after`. An addition to a widening key widens; a new version of a dependency does not.
+ * `filesChanged`: any file of the plugin differs between the two (their fingerprints differ). A plugin
+ * with a local (stdio) MCP server then asks, because that server runs outside the sandbox with the user's rights.
+ */
+export function diffCaps(before: Caps, after: Caps, filesChanged = false): CapChange[] {
 	const a = lists(before);
 	const b = lists(after);
 	const out: CapChange[] = [];
@@ -259,6 +274,11 @@ export function diffCaps(before: Caps, after: Caps): CapChange[] {
 		if (was !== now) out.push({ key, label, added: now ? [what] : [], removed: was ? [what] : [], widens: widens && now, unasked: false });
 	};
 	flag("code", "Code", "running its own code", before.code, after.code, true);
+	// A new or changed server is already listed above; this is one whose entry stayed the same.
+	const kept = after.stdioServers.filter((n) => before.stdioServers.includes(n) && after.mcpServers.some((s) => s.startsWith(`${n} runs `) && before.mcpServers.includes(s)));
+	if (filesChanged && kept.length) {
+		out.push({ key: "mcpFiles", label: "Local MCP servers", added: kept.map((n) => `${n}: runs a local MCP server and its files changed`), removed: [], widens: true, unasked: false });
+	}
 	flag("settings", "Settings", "a settings page", before.settings, after.settings, false);
 	if (before.engines !== after.engines) {
 		out.push({ key: "engines", label: "App versions", added: after.engines ? [after.engines] : [], removed: before.engines ? [before.engines] : [], widens: false, unasked: false });

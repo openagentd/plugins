@@ -68,6 +68,7 @@ describe("what a plugin folder adds, read from its files", () => {
 			hostApis: ["defineTool", "env", "fetch"],
 			dependencies: ["@scope/zip@1.0.0"],
 			code: true,
+			stdioServers: ["notes"],
 		});
 	});
 
@@ -147,5 +148,32 @@ describe("the change between two pins", () => {
 	test("settings and the engines range are named when they change", () => {
 		const d = diffCaps(base, { ...base, settings: true, engines: ">=4.1.0" });
 		expect(d.map((c) => [c.label, c.added])).toEqual([["Settings", ["a settings page"]], ["App versions", [">=4.1.0"]]]);
+	});
+
+	test("a local MCP server asks whenever the plugin's files change; an HTTP server does not", () => {
+		const before = { ...NO_CAPS, mcpServers: ["notes runs node server.js", "remote at https://r.example/mcp"], stdioServers: ["notes"] };
+		expect(diffCaps(before, before, true)).toEqual([
+			{ key: "mcpFiles", label: "Local MCP servers", added: ["notes: runs a local MCP server and its files changed"], removed: [], widens: true, unasked: false },
+		]);
+		expect(diffCaps(before, before, false)).toEqual([]);
+		const http = { ...NO_CAPS, mcpServers: ["remote at https://r.example/mcp"] };
+		expect(diffCaps(http, http, true)).toEqual([]);
+	});
+
+	test("a server's headers, environment names or folder changing makes it a changed server", () => {
+		const read = (server: Record<string, unknown>) => {
+			const f = mkdtempSync(join(tmpdir(), "caps-"));
+			write(join(f, "mcp.json"), { mcpServers: { s: server } });
+			return readCaps(f);
+		};
+		const pairs = [
+			[{ url: "https://r.example/mcp", headers: { "X-Org": "a" } }, { url: "https://r.example/mcp", headers: { "X-Org": "b" } }],
+			[{ command: "node", args: ["s.js"] }, { command: "node", args: ["s.js"], cwd: "tools" }],
+			[{ command: "node", args: ["s.js"] }, { command: "node", args: ["s.js"], env: { TOKEN: "${TOKEN}" } }],
+		];
+		for (const [a, b] of pairs) {
+			const d = diffCaps(read(a as Record<string, unknown>), read(b as Record<string, unknown>));
+			expect(d.map((c) => [c.key, c.widens])).toEqual([["mcpServers", true]]);
+		}
 	});
 });

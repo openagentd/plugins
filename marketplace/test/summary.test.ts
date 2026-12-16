@@ -34,7 +34,8 @@ function source() {
 	git(s, "add", ".");
 	git(s, "commit", "--quiet", "-m", "two");
 	const v2 = { rev: git(s, "rev-parse", "HEAD"), sha256: treeHash(s) };
-	// Three adds a command and its shortcut, and asks for nothing new.
+	// Three adds a command and its shortcut and drops the local server, and asks for nothing new
+	// (with the local server kept, any change to its files would ask).
 	const dev = {
 		api: 2,
 		engines: { openagentd: ">=4.1.0" },
@@ -42,6 +43,7 @@ function source() {
 		contributes: { commands: [{ id: "draft", title: "Draft", run: "draft" }], keybindings: [{ command: "draft", key: "Mod+Alt+D" }] },
 	};
 	json(join(s, "plugin.json"), { name: "notes", version: "0.3.0", extensions: { "dev.openagentd": dev } });
+	json(join(s, "mcp.json"), { mcpServers: { remote: { type: "http", url: "https://mcp.notes.example/mcp" } } });
 	git(s, "commit", "--quiet", "-am", "three");
 	return { url: `file://${s}`, v1, v2, v3: { rev: git(s, "rev-parse", "HEAD"), sha256: treeHash(s) } };
 }

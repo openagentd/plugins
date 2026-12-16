@@ -101,6 +101,9 @@ OpenAgentd 4.1.0, so the entry's `min_app` must be `4.1.0` or newer;
 - A keybinding's `command` is the id of one of the plugin's `commands`. The
   `key` contains `Mod` (⌘ on macOS, Ctrl elsewhere) or `Ctrl`, so it never
   fires while someone types. Users can change it in Settings.
+- A keybinding may not take copy, cut, paste, select all, undo, redo or quit
+  (`C`, `X`, `V`, `A`, `Z`, `Shift+Z`, `Y`, `Q` with `Mod` or `Ctrl`); the app
+  ignores it, and `make marketplace-plugins` warns.
 - A theme's `path` is a `.json` file inside `dev.openagentd/`. It has a light
   and a dark set of colours, and optionally a background wash:
 
@@ -136,7 +139,11 @@ the new pin has:
 - a wider permission: a new network host or any network, a listening port, a
   folder, a command, an environment variable, more workspace access, or a
   provider's credentials;
-- a new MCP server, or a changed command, arguments or address for one;
+- a new or changed MCP server (its command, arguments, environment names,
+  folder, address or headers);
+- new files for a plugin that runs a local (stdio) MCP server: that server
+  runs outside the sandbox with the user's rights, so any change to the
+  plugin's files asks;
 - a panel or a settings page that reaches a new origin (its `csp`
   `connectDomains` or `resourceDomains`);
 - code (`dev.openagentd/plugin.ts`, `.js` or `.luau`) where there was none.

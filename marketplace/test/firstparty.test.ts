@@ -153,6 +153,21 @@ describe("the first-party plugin gate", () => {
 		expect(firstPartyGate(docs.r, docs.base, false).problems).toEqual([]);
 	});
 
+	test("any change to a plugin with a local MCP server needs the label", () => {
+		// The pull request that adds the server needs it, and so does the next change to any file.
+		const { r, base } = pullRequest((p) => write(join(p, "mcp.json"), { mcpServers: { notes: { command: "node", args: ["server.js"] } } }));
+		expect(firstPartyGate(r, base, false).problems).toEqual([
+			"plugins/notes: MCP servers widens: adds notes runs node server.js; a maintainer must add the capability-change label",
+		]);
+		const head = git(r, "rev-parse", "HEAD");
+		write(join(r, "plugins", "notes", "README.md"), "Notes.\n");
+		git(r, "add", "-A");
+		git(r, "commit", "--quiet", "-m", "docs");
+		expect(firstPartyGate(r, head, false).problems).toEqual([
+			"plugins/notes: Local MCP servers widens: adds notes: runs a local MCP server and its files changed; a maintainer must add the capability-change label",
+		]);
+	});
+
 	test("a removed plugin, and a pull request that changes none", () => {
 		const removed = pullRequest((p) => rmSync(p, { recursive: true }));
 		expect(firstPartyGate(removed.r, removed.base, false)).toEqual({ problems: [], warnings: [], notes: ["plugins/notes: removed"] });
