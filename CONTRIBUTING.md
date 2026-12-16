@@ -65,12 +65,83 @@ Give the plugin a name that says what it does, and that could not pass for
 another plugin's. Only OpenAgentd's own repositories may name OpenAgentd as
 the `author`; `make marketplace-check` refuses it for any other source.
 
+### What a listing must meet
+
+- **It works on its `min_app` release.** Install it on that version of
+  OpenAgentd and use it. If `plugin.json` names app versions in
+  `engines.openagentd`, `min_app` must be inside that range.
+- **It asks only for what it uses.** Every permission, network host,
+  environment variable, hook and MCP server has a use you can point to in the
+  code.
+- **No hidden data flow.** It sends data only where its description and its
+  permissions say, and nothing about the user leaves the machine without the
+  user knowing.
+- **Readable code at the pin.** The pinned commit holds the source a reviewer
+  can read: no minified or obfuscated code, and no code fetched at run time.
+- **An owner and a licence.** The repository has a licence file, and someone
+  answers its issues.
+- **An honest name and description.** They say what the plugin does, and do
+  not borrow another product's name.
+
+### Themes and keybindings
+
+A plugin can add colour themes and default keyboard shortcuts in
+`plugin.json`, under `extensions["dev.openagentd"].contributes`. Both need
+OpenAgentd 4.1.0, so the entry's `min_app` must be `4.1.0` or newer;
+`make marketplace-plugins` refuses an older one.
+
+```json
+"contributes": {
+  "commands": [{"id": "new-note", "title": "New note", "run": "newNote"}],
+  "keybindings": [{"command": "new-note", "key": "Mod+Alt+N"}],
+  "themes": [{"id": "paper", "path": "paper.json"}]
+}
+```
+
+- A keybinding's `command` is the id of one of the plugin's `commands`. The
+  `key` contains `Mod` (⌘ on macOS, Ctrl elsewhere) or `Ctrl`, so it never
+  fires while someone types. Users can change it in Settings.
+- A theme's `path` is a `.json` file inside `dev.openagentd/`. It has a light
+  and a dark set of colours, and optionally a background wash:
+
+  ```json
+  {"schema_version": 1, "name": "Paper",
+   "light": {"--bg-page": "#fbf8f1", "--color-text": "#2b2b2b"},
+   "dark": {"--bg-page": "#1d1c1a", "--color-text": "#ece8df"},
+   "effects": {"wash": {"stops": [[251, 240, 220], [230, 236, 250]], "strength": 0.4}}}
+  ```
+
+  Only the app's public colour tokens may be set (the list is `TOKENS` in
+  `appv3/crates/core/src/theme.rs` in the app repository); a token the theme
+  leaves out keeps the app's own colour. Colours are hex, `rgb()` or `rgba()`.
+  A wash has two to four `[r, g, b]` stops and a `strength` from 0.05 to 1.
+  A theme is a file the app reads, not code: there is no API to set a theme
+  from a plugin's code.
+- Use the `appearance` category for a theme plugin and `keymaps` for a plugin
+  that is mostly shortcuts.
+
 ## Update your plugin
 
 Change `rev` and `sha256` in its entry, then rebuild and check as above. In the
 pull request, say what changed since the last commit. Reviewers read the
 changes between the two commits, so an update from the plugin's own author is
 the quickest to review.
+
+### How automatic updates work
+
+When an entry moves to a new pin, the app compares what the plugin asks for
+at the new pin with what the user already allowed:
+
+- If the new pin asks for nothing new (no new permission, network host,
+  environment variable, hook, MCP server or host API), installed copies update
+  to it by themselves.
+- If it asks for more, the app shows the user what is new, and updates only
+  after the user approves.
+- A plugin installed from a git URL or a folder is never updated
+  automatically.
+
+The pull request summary lists what widens since the previous pin, so you and
+the reviewer know which of the two your update is.
 
 ## Change a first-party plugin
 
@@ -82,12 +153,35 @@ Leave the plugin's entry alone. A pin has to name a commit on `main`, so a
 maintainer re-pins the plugin after your change is merged, with
 `make pin PLUGIN=<id>`.
 
+### The first-party gate
+
+A pull request that changes `plugins/<name>/` runs a stricter check
+(`.github/workflows/first-party.yml`), because these plugins ship under
+OpenAgentd's name:
+
+- The plugin's reach may not widen: no new permission or permission value,
+  network host, environment variable, hook, MCP server or dependency. A
+  maintainer can allow one by adding the `capability-change` label, after
+  reading why it is needed. Say why in the pull request.
+- Dependencies in `package.json` are exact versions (`1.2.3`, not `^1.2.3`),
+  and `package.json` has no install scripts (`preinstall`, `install`,
+  `postinstall`, `prepare` and the like).
+- No minified or vendored files: nothing under `node_modules/`, `vendor/` or
+  `third_party/`, no `*.min.js`, and no line over 1000 characters in a
+  script.
+- A change to the plugin's code comes with a change under its `test/`
+  folder.
+
+Run it locally against `main` with
+`bun marketplace/tool/main.ts first-party --base main`.
+
 ## Review
 
 Pull requests from forks run CI with read-only access and no secrets. A
 maintainer reviews every one before it is merged. For each changed entry,
 the run's summary lists what it points at and, for a plugin, what its files
-at the pinned commit ask for, and whether you own the plugin's repository.
+at the pinned commit add and ask for, what widens since the previous pin, and
+whether you own the plugin's repository.
 The reviewer reads:
 
 - a connector: the address belongs to the service it names;

@@ -132,7 +132,8 @@ make marketplace-connect  # test-connect each connector, as its auth says it beh
 ```
 
 Pull requests run the last three (the connector test only when a connector changed),
-and summarize each changed entry for the reviewer.
+and summarize each changed entry for the reviewer. A pull request that changes
+a first-party plugin also runs the first-party gate (see CONTRIBUTING.md).
 Every Monday the last two run again on their own (`.github/workflows/weekly.yml`),
 and a failure opens an issue.
 An id is used once, and `order.json` names only ids that have an entry, each once.

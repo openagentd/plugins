@@ -14,6 +14,11 @@
 
 <!-- For an update: what changed since the previous commit. -->
 
+## For a plugin entry or update
+
+- Host APIs used: <!-- e.g. fetch, settings, log; "none" for a skills-only plugin -->
+- Network hosts: <!-- every host it connects to, and why; "none" if it connects to none -->
+
 ## Checked
 
 - [ ] `make marketplace-check` passes
