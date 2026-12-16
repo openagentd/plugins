@@ -1,14 +1,15 @@
 // The summary a pull request's CI run shows its reviewer: for each changed
 // entry, what it points at, and for a plugin what its files at the pinned
-// commit ask for, the way the app's install summary reads them (plugin.json
-// permissions, mcp.json servers, skills/, the code entry file).
+// commit add and ask for (caps.ts), and for an update what changed since the
+// previous pin, with anything that widens its reach said first.
 //
 // CI runs this file from the base commit, never from the pull request, so a
 // pull request cannot change what its own summary says.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { type Caps, diffCaps, labelOf, lists, readCaps } from "./caps.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
 import { type Obj, isObj } from "./rules.ts";
 
@@ -49,45 +50,39 @@ function changes(repo: string, base: string): Change[] {
 	return out;
 }
 
-function permissions(manifest: Obj): string {
-	const ns = isObj(manifest.extensions) ? manifest.extensions["dev.openagentd"] : undefined;
-	const perms = isObj(ns) && isObj(ns.permissions) ? ns.permissions : {};
-	const parts = Object.keys(perms)
-		.sort()
-		.map((k) => {
-			const v = perms[k];
-			const shown = Array.isArray(v) ? v.map(clean).join(", ") : typeof v === "boolean" ? (v ? "yes" : "no") : typeof v === "string" ? clean(v) : clean(JSON.stringify(v));
-			return `\`${clean(k)}\`: ${shown}`;
-		});
-	return parts.length ? parts.join("; ") : "none";
-}
-
-function servers(folder: string): string {
-	let doc: unknown;
-	try {
-		doc = JSON.parse(readFileSync(join(folder, "mcp.json"), "utf8"));
-	} catch {
-		return existsSync(join(folder, "mcp.json")) ? "mcp.json is not readable JSON" : "none";
-	}
-	const all = isObj(doc) && isObj(doc.mcpServers) ? doc.mcpServers : {};
-	const parts = Object.entries(all).map(([name, s]) => {
-		if (!isObj(s)) return `\`${clean(name)}\` (malformed)`;
-		if (typeof s.url === "string") return `\`${clean(name)}\` at ${clean(s.url)}`;
-		const args = Array.isArray(s.args) ? s.args.map(clean) : [];
-		return `\`${clean(name)}\` runs \`${[clean(s.command), ...args].join(" ")}\``;
-	});
-	return parts.length ? parts.join("; ") : "none";
-}
-
-function skills(folder: string): string {
-	const dir = join(folder, "skills");
-	const names = existsSync(dir) ? readdirSync(dir).filter((n) => !n.startsWith(".") && statSync(join(dir, n)).isDirectory()) : [];
-	return names.length ? names.sort().map(clean).join(", ") : "none";
-}
-
 function code(folder: string): string {
 	const file = CODE_FILES.find((f) => existsSync(join(folder, "dev.openagentd", f)));
 	return file ? `\`dev.openagentd/${file}\` (it runs inside OpenAgentd)` : "none";
+}
+
+const items = (xs: string[]) => (xs.length ? xs.map((x) => `\`${clean(x)}\``).join(", ") : "none");
+
+/** One line per thing the plugin adds or asks for. */
+function capLines(c: Caps, minApp: unknown): string[] {
+	const all = lists(c);
+	const lines = [`- App versions: ${c.engines ? `\`${clean(c.engines)}\`` : "any"} (min_app ${minApp === undefined ? "not set" : clean(minApp)})`];
+	for (const key of ["commands", "keybindings", "themes", "panels", "statusItems"]) lines.push(`- ${labelOf(key)}: ${items(all[key] ?? [])}`);
+	lines.push(`- Settings: ${c.settings ? "yes" : "none"}`);
+	for (const key of ["tools", "skills", "mcpServers", "permissions.net", "permissions.env"]) lines.push(`- ${labelOf(key)}: ${items(all[key] ?? [])}`);
+	const other = Object.entries(c.permissions).filter(([k]) => k !== "net" && k !== "env");
+	lines.push(`- Other permissions: ${other.length ? other.map(([k, v]) => `\`${clean(k)}\`: ${v.map(clean).join(", ")}`).join("; ") : "none"}`);
+	for (const key of ["panelHosts", "hooks", "hostApis", "dependencies"]) lines.push(`- ${labelOf(key)}: ${items(all[key] ?? [])}`);
+	return lines;
+}
+
+/** The change since the previous pin, widened reach first. */
+function diffLines(before: Caps, after: Caps): string[] {
+	const changes = diffCaps(before, after);
+	if (!changes.length) return ["- Nothing it adds or asks for changed."];
+	const widened = changes.filter((c) => c.widens);
+	const lines = widened.length
+		? ["- **⚠ Widens its reach since the previous pin:**", ...widened.map((c) => `  - ${c.label}: adds ${items(c.added)}`)]
+		: ["- Asks for nothing new since the previous pin."];
+	for (const c of changes) {
+		const parts = [c.added.length && !c.widens ? `adds ${items(c.added)}` : "", c.removed.length ? `removes ${items(c.removed)}` : ""].filter(Boolean);
+		if (parts.length) lines.push(`- ${c.label}: ${parts.join("; ")}`);
+	}
+	return lines;
 }
 
 function pluginSection(c: Change, author: string, checkouts: Checkouts | null): string[] {
@@ -115,12 +110,17 @@ function pluginSection(c: Change, author: string, checkouts: Checkouts | null): 
 	if (problems.length) return [...lines, ...problems.map((p) => `- ✗ ${clean(p)}`)];
 	lines.push(`- Pinned at \`${clean(e.rev)}\`: the name and the fingerprint match.`);
 	const folder = join(checkouts.get(String(e.source), String(e.rev)), path);
-	let manifest: Obj = {};
-	try {
-		const m: unknown = JSON.parse(readFileSync(join(folder, "plugin.json"), "utf8"));
-		if (isObj(m)) manifest = m;
-	} catch {}
-	lines.push(`- Permissions: ${permissions(manifest)}`, `- MCP servers: ${servers(folder)}`, `- Skills: ${skills(folder)}`, `- Code: ${code(folder)}`);
+	const now = readCaps(folder);
+	lines.push("", "#### What it adds at this pin", "", ...capLines(now, e.min_app), `- Code: ${code(folder)}`);
+	if (c.status === "M" && typeof old === "string" && old !== e.rev && c.before) {
+		lines.push("", "#### Changes since the previous pin", "");
+		const oldPath = typeof c.before.path === "string" ? c.before.path : "";
+		try {
+			lines.push(...diffLines(readCaps(join(checkouts.get(String(c.before.source), old), oldPath)), now));
+		} catch (err) {
+			lines.push(`- ✗ cannot fetch the previous pin \`${clean(old)}\`: ${clean((err as Error).message)}`);
+		}
+	}
 	return lines;
 }
 

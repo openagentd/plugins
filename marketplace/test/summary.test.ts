@@ -30,13 +30,23 @@ function source() {
 	});
 	json(join(s, "mcp.json"), { mcpServers: { notes: { command: "npx", args: ["-y", "notes-mcp@1.2.3"] }, remote: { type: "http", url: "https://mcp.notes.example/mcp" } } });
 	mkdirSync(join(s, "dev.openagentd"));
-	writeFileSync(join(s, "dev.openagentd", "plugin.ts"), "export default {};\n");
+	writeFileSync(join(s, "dev.openagentd", "plugin.ts"), 'import { log } from "openagentd";\nexport default { hooks: { "tool.after"() { log.info("x"); } } };\n');
 	git(s, "add", ".");
 	git(s, "commit", "--quiet", "-m", "two");
-	return { url: `file://${s}`, v1, v2: { rev: git(s, "rev-parse", "HEAD"), sha256: treeHash(s) } };
+	const v2 = { rev: git(s, "rev-parse", "HEAD"), sha256: treeHash(s) };
+	// Three adds a command and its shortcut, and asks for nothing new.
+	const dev = {
+		api: 2,
+		engines: { openagentd: ">=4.1.0" },
+		permissions: { net: ["api.notes.example"], env: ["NOTES_TOKEN"], workspace: "write" },
+		contributes: { commands: [{ id: "draft", title: "Draft", run: "draft" }], keybindings: [{ command: "draft", key: "Mod+Alt+D" }] },
+	};
+	json(join(s, "plugin.json"), { name: "notes", version: "0.3.0", extensions: { "dev.openagentd": dev } });
+	git(s, "commit", "--quiet", "-am", "three");
+	return { url: `file://${s}`, v1, v2, v3: { rev: git(s, "rev-parse", "HEAD"), sha256: treeHash(s) } };
 }
 
-const entry = (url: string, pins: { rev: string; sha256: string }) => ({ id: "notes", name: "Notes", description: "Takes notes.", source: url, ...pins, min_app: "4.0.0" });
+const entry = (url: string, pins: { rev: string; sha256: string }, minApp = "4.0.0") => ({ id: "notes", name: "Notes", description: "Takes notes.", source: url, ...pins, min_app: minApp });
 
 /** This repository in miniature: a base commit, then the pull request's commit on top. */
 function pullRequest(change: (r: string) => void, before: (r: string) => void = () => {}) {
@@ -61,13 +71,34 @@ describe("the pull request summary", () => {
 		const md = summary(r, base, "someone");
 		expect(md).toContain("### New plugin `notes` (Notes)");
 		expect(md).toContain(`- Pinned at \`${src.v2.rev}\`: the name and the fingerprint match.`);
-		expect(md).toContain("- Permissions: `env`: NOTES_TOKEN; `net`: api.notes.example; `workspace`: write");
-		expect(md).toContain("- MCP servers: `notes` runs `npx -y notes-mcp@1.2.3`; `remote` at https://mcp.notes.example/mcp");
-		expect(md).toContain("- Skills: take-notes");
-		expect(md).toContain("- Code: `dev.openagentd/plugin.ts` (it runs inside OpenAgentd)");
+		expect(md).toContain(
+			[
+				"#### What it adds at this pin",
+				"",
+				"- App versions: any (min_app 4.0.0)",
+				"- Commands: none",
+				"- Keybindings: none",
+				"- Themes: none",
+				"- Panels: none",
+				"- Status items: none",
+				"- Settings: none",
+				"- Tools: none",
+				"- Skills: `take-notes`",
+				"- MCP servers: `notes runs npx -y notes-mcp@1.2.3`, `remote at https://mcp.notes.example/mcp`",
+				"- Network hosts: `api.notes.example`",
+				"- Environment variables: `NOTES_TOKEN`",
+				"- Other permissions: `workspace`: read, write",
+				"- Panel hosts: none",
+				"- Hooks: `tool.after`",
+				"- Host APIs: `log`",
+				"- Dependencies: none",
+				"- Code: `dev.openagentd/plugin.ts` (it runs inside OpenAgentd)",
+			].join("\n"),
+		);
+		expect(md).not.toContain("Changes since the previous pin");
 	});
 
-	test("an update names both commits, and what the plugin asks for now", () => {
+	test("an update names both commits, and calls out what widens since the previous pin", () => {
 		const file = (r: string) => join(r, "marketplace/plugins/notes.json");
 		const { r, base } = pullRequest(
 			(r) => json(file(r), entry(src.url, src.v2)),
@@ -76,7 +107,31 @@ describe("the pull request summary", () => {
 		const md = summary(r, base, "someone");
 		expect(md).toContain("### Updated plugin `notes` (Notes)");
 		expect(md).toContain(`- From \`${src.v1.rev}\` to \`${src.v2.rev}\``);
-		expect(md).toContain("- MCP servers: `notes` runs");
+		expect(md).toContain(
+			[
+				"#### Changes since the previous pin",
+				"",
+				"- **⚠ Widens its reach since the previous pin:**",
+				"  - MCP servers: adds `notes runs npx -y notes-mcp@1.2.3`, `remote at https://mcp.notes.example/mcp`",
+				"  - Hooks: adds `tool.after`",
+				"  - Host APIs: adds `log`",
+				"  - Environment variables: adds `NOTES_TOKEN`",
+				"  - Network hosts: adds `api.notes.example`",
+				"  - Permission `workspace`: adds `read`, `write`",
+			].join("\n"),
+		);
+	});
+
+	test("an update that asks for nothing new says so, and lists what it adds", () => {
+		const file = (r: string) => join(r, "marketplace/plugins/notes.json");
+		const { r, base } = pullRequest(
+			(r) => json(file(r), entry(src.url, src.v3, "4.1.0")),
+			(r) => json(file(r), entry(src.url, src.v2)),
+		);
+		const md = summary(r, base, "someone");
+		expect(md).toContain("- Asks for nothing new since the previous pin.\n- Commands: adds `draft`\n- Keybindings: adds `Mod+Alt+D → draft`");
+		expect(md).toContain("- App versions: `>=4.1.0` (min_app 4.1.0)");
+		expect(md).toContain("- App versions: adds `>=4.1.0`");
 	});
 
 	test("pins that do not match are said first", () => {
