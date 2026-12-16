@@ -3,7 +3,11 @@ import { keyProblem, keybindingProblems } from "../tool/keys.ts";
 
 describe("plugin keybindings, checked the app's way", () => {
 	test("keys the app takes", () => {
-		for (const k of ["Mod+Shift+E", "ctrl+alt+arrowup", "Mod+,", "Mod++", "Cmd+F5", "Mod+Space"]) expect(keyProblem(k)).toBeNull();
+		for (const k of ["Mod+Shift+E", "ctrl+alt+arrowup", "Mod+,", "Mod++", "Cmd+F5", "Mod+Space", "Mod+W", "Mod+Alt+C", "Mod+Shift+C"]) expect(keyProblem(k)).toBeNull();
+	});
+
+	test("copy, paste, undo, redo, select all and quit are kept, with Mod or Ctrl", () => {
+		for (const k of ["Mod+C", "ctrl+v", "Mod+X", "Ctrl+A", "Mod+z", "shift+mod+Z", "Mod+Y", "Mod+Q"]) expect(keyProblem(k)).toBe("is kept for copy, paste, undo and quit");
 	});
 
 	test("keys the app drops", () => {

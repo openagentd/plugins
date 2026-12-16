@@ -1,7 +1,8 @@
 // A plugin's keybindings checked the app's way, so an author learns of a key
 // the app would drop without a word: its spelling must parse like the app's
-// `normalize_key` (appv3/crates/core/src/keybindings.rs) and its command must
-// be one of the plugin's own commands.
+// `normalize_key` (appv3/crates/core/src/keybindings.rs), it may not take a
+// reserved editing or quit key, and its command must be one of the plugin's
+// own commands.
 
 import { type Obj, isObj } from "./rules.ts";
 
@@ -9,6 +10,9 @@ const NAMED_KEYS = [
 	"ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Tab", "Backspace", "Delete", "Home", "End",
 	"PageUp", "PageDown", "Space", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
 ];
+
+/** Copy, cut, paste, select all, undo, redo and quit, after Mod or Ctrl: the app's `RESERVED_KEYS`. */
+export const RESERVED_KEYS = ["C", "X", "V", "A", "Z", "Shift+Z", "Y", "Q"];
 
 /** Why the app would not take `raw` as a key, or null when it would. */
 export function keyProblem(raw: string): string | null {
@@ -21,15 +25,21 @@ export function keyProblem(raw: string): string | null {
 	if (!key && !parts.length) return "empty key";
 	let mod = false;
 	let ctrl = false;
+	let alt = false;
+	let shift = false;
 	for (const m of parts) {
 		const p = m.toLowerCase();
 		if (["mod", "cmd", "cmdorctrl"].includes(p)) mod = true;
 		else if (["ctrl", "control"].includes(p)) ctrl = true;
-		else if (!["alt", "option", "shift"].includes(p)) return `unknown modifier '${p}'`;
+		else if (["alt", "option"].includes(p)) alt = true;
+		else if (p === "shift") shift = true;
+		else return `unknown modifier '${p}'`;
 	}
 	if (!mod && !ctrl) return "needs Mod or Ctrl, so it never fires while someone types";
 	if (mod && ctrl) return "has both Mod and Ctrl; use one";
 	if ([...key].length !== 1 && !NAMED_KEYS.some((n) => n.toLowerCase() === key.toLowerCase())) return `unknown key '${key}'`;
+	const rest = [alt && "Alt", shift && "Shift", key.toUpperCase()].filter(Boolean).join("+");
+	if (RESERVED_KEYS.includes(rest)) return "is kept for copy, paste, undo and quit";
 	return null;
 }
 
