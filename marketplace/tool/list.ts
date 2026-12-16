@@ -14,7 +14,8 @@ export const MAX_LIST_BYTES = 512 * 1024;
 
 export const KINDS = {
 	connectors: { fields: CONNECTOR_FIELDS as readonly string[], problems: connectorProblems },
-	plugins: { fields: PLUGIN_FIELDS as readonly string[], problems: pluginProblems },
+	// `adds` is never written in an entry file: `withAdds` reads it from the plugin at its pin.
+	plugins: { fields: [...PLUGIN_FIELDS, "adds"] as readonly string[], problems: pluginProblems },
 } as const;
 export type Kind = keyof typeof KINDS;
 
@@ -127,4 +128,25 @@ export function build(root: string): Built {
 		dist[`${kind}.json`] = body;
 	}
 	return { dist, entries, problems };
+}
+
+/**
+ * Puts each plugin's `adds` (what it adds, read from its files at its pin)
+ * into the built plugins list. Returns the problems that kept one from being read.
+ */
+export function withAdds(b: Built, addsOf: (e: Obj) => Obj): string[] {
+	const problems: string[] = [];
+	const plugins = b.entries.plugins.map((e) => {
+		try {
+			return { ...e, adds: addsOf(e) };
+		} catch (err) {
+			problems.push(`plugins/${e.id}.json: cannot read what it adds: ${(err as Error).message}`);
+			return e;
+		}
+	});
+	b.entries.plugins = plugins;
+	const body = render("plugins", plugins);
+	if (Buffer.byteLength(body) > MAX_LIST_BYTES) problems.push(`dist/plugins.json: larger than ${MAX_LIST_BYTES / 1024} KB`);
+	b.dist["plugins.json"] = body;
+	return problems;
 }

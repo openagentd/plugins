@@ -15,6 +15,7 @@ test: check
 	cd marketplace && bun test
 
 # The marketplace lists (see Marketplace in README.md): build marketplace/dist/ from the entries, to look at.
+# Fetches each plugin at its rev to read what it adds.
 marketplace:
 	bun marketplace/tool/main.ts build
 

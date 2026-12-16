@@ -11,9 +11,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { adds, readCaps } from "./caps.ts";
 import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
-import { build } from "./list.ts";
+import { build, withAdds } from "./list.ts";
 import { pin } from "./pin.ts";
 import { summary } from "./summary.ts";
 
@@ -31,6 +32,14 @@ function counts(b: ReturnType<typeof build>): string {
 function cmdBuild(): number {
 	const b = build(ROOT);
 	if (report(b.problems)) return 1;
+	// Each plugin's `adds` is read at its pin, so the build fetches every plugin.
+	const checkouts = new Checkouts();
+	const problems = withAdds(b, (e) => {
+		const pins = pinProblems(e, checkouts);
+		if (pins.length) throw new Error(pins.join("; "));
+		return adds(readCaps(join(checkouts.get(String(e.source), String(e.rev)), typeof e.path === "string" ? e.path : "")));
+	});
+	if (report(problems)) return 1;
 	mkdirSync(join(ROOT, "dist"), { recursive: true });
 	for (const [file, body] of Object.entries(b.dist)) writeFileSync(join(ROOT, "dist", file), body);
 	console.log(`built marketplace/dist/: ${counts(b)}`);

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build } from "../tool/list.ts";
+import { build, withAdds } from "../tool/list.ts";
 
 const REV = "8ed688b10c0ed65d3d6126ceeafd77a5fb65b1a7";
 const SHA = "a".repeat(64);
@@ -29,6 +29,20 @@ function root(files: Record<string, unknown>): string {
 }
 
 describe("building the lists", () => {
+	test("each plugin carries what it adds, last; an entry file may not set it", () => {
+		const b = build(root({ "plugins/alpha.json": plugin("alpha"), "plugins/zeta.json": plugin("zeta") }));
+		const problems = withAdds(b, (e) => {
+			if (e.id === "zeta") throw new Error("cannot fetch");
+			return { commands: 1, settings: false, permissions: ["net"] };
+		});
+		expect(problems).toEqual(["plugins/zeta.json: cannot read what it adds: cannot fetch"]);
+		const doc = JSON.parse(b.dist["plugins.json"] as string);
+		expect(Object.keys(doc.plugins[0]).at(-1)).toBe("adds");
+		expect(doc.plugins[0].adds).toEqual({ commands: 1, settings: false, permissions: ["net"] });
+		expect(doc.plugins[1].adds).toBeUndefined();
+		expect(build(root({ "plugins/alpha.json": plugin("alpha", { adds: {} }) })).problems).toEqual(["plugins/alpha.json: adds is not a known field"]);
+	});
+
 	test("entries are sorted by id with fields in the contract's order", () => {
 		const r = root({ "plugins/zeta.json": plugin("zeta"), "plugins/alpha.json": plugin("alpha") });
 		const b = build(r);
