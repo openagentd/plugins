@@ -10,13 +10,14 @@
 //   bun marketplace/tool/main.ts first-party --base <commit> [--repo <path>] [--capability-change]
 //                                           the gate for a pull request that changes plugins/<name>/
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adds, readCaps } from "./caps.ts";
 import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
 import { LABEL, firstPartyGate } from "./firstparty.ts";
+import { keybindingProblems } from "./keys.ts";
 import { build, withAdds } from "./list.ts";
 import { pin } from "./pin.ts";
 import { summary } from "./summary.ts";
@@ -65,6 +66,14 @@ function cmdPlugins(): number {
 		const problems = pinProblems(e, checkouts);
 		if (problems.length) failed++;
 		console.log(`${problems.length ? "✗" : "✓"} ${String(e.id).padEnd(24)} ${problems.join("; ") || `${e.path ?? "."} at ${e.rev} matches`}`);
+		if (problems.length) continue;
+		// Warnings only: the app loads the plugin and skips these keys.
+		try {
+			const folder = join(checkouts.get(String(e.source), String(e.rev)), typeof e.path === "string" ? e.path : "");
+			for (const w of keybindingProblems(JSON.parse(readFileSync(join(folder, "plugin.json"), "utf8")))) console.log(`  ⚠ ${w}`);
+		} catch {
+			// pinProblems already read the manifest; nothing more to say.
+		}
 	}
 	return failed ? 1 : 0;
 }
@@ -120,9 +129,10 @@ function cmdFirstParty(args: string[]): number {
 		console.error("usage: bun marketplace/tool/main.ts first-party --base <commit> [--repo <path>] [--capability-change]");
 		return 2;
 	}
-	const { problems, notes } = firstPartyGate(r >= 0 ? (args[r + 1] as string) : join(ROOT, ".."), base, args.includes(`--${LABEL}`));
+	const { problems, warnings, notes } = firstPartyGate(r >= 0 ? (args[r + 1] as string) : join(ROOT, ".."), base, args.includes(`--${LABEL}`));
 	console.log("## First-party plugins in this pull request\n");
 	for (const n of notes) console.log(`- ✓ ${n}`);
+	for (const w of warnings) console.log(`- ⚠ ${w}`);
 	for (const p of problems) console.log(`- ✗ ${p}`);
 	return problems.length ? 1 : 0;
 }
