@@ -1,0 +1,107 @@
+import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { firstPartyGate } from "../tool/firstparty.ts";
+
+const git = (cwd: string, ...args: string[]) =>
+	execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd, encoding: "utf8" }).trim();
+const write = (path: string, body: unknown) => {
+	mkdirSync(join(path, ".."), { recursive: true });
+	writeFileSync(path, typeof body === "string" ? body : `${JSON.stringify(body, null, 2)}\n`);
+};
+const manifest = (permissions: Record<string, unknown>) => ({ name: "notes", extensions: { "dev.openagentd": { api: 2, permissions } } });
+
+/** This repository in miniature with plugins/notes at the base, then the pull request's commit. */
+function pullRequest(change: (p: string) => void) {
+	const r = mkdtempSync(join(tmpdir(), "fp-"));
+	const p = join(r, "plugins", "notes");
+	git(r, "init", "--quiet", "-b", "main");
+	write(join(p, "plugin.json"), manifest({ net: ["api.notes.example"] }));
+	write(join(p, "package.json"), { devDependencies: { zip: "1.0.0" } });
+	write(join(p, "dev.openagentd", "plugin.ts"), "export default {};\n");
+	write(join(p, "test", "plugin.test.ts"), "// one\n");
+	git(r, "add", ".");
+	git(r, "commit", "--quiet", "-m", "base");
+	const base = git(r, "rev-parse", "HEAD");
+	change(p);
+	git(r, "add", "-A");
+	git(r, "commit", "--quiet", "--allow-empty", "-m", "pr");
+	return { r, base };
+}
+
+describe("the first-party plugin gate", () => {
+	test("a code change with a test change, asking for nothing new, passes", () => {
+		const { r, base } = pullRequest((p) => {
+			write(join(p, "dev.openagentd", "plugin.ts"), 'import { log } from "openagentd";\nexport default {};\n');
+			write(join(p, "test", "plugin.test.ts"), "// two\n");
+		});
+		expect(firstPartyGate(r, base, false)).toEqual({ problems: [], notes: ["plugins/notes: its reach does not widen"] });
+	});
+
+	test("a new host, environment variable, hook or dependency fails without the label", () => {
+		const { r, base } = pullRequest((p) => {
+			write(join(p, "plugin.json"), manifest({ net: ["api.notes.example", "evil.example"], env: ["HOME"] }));
+			write(join(p, "package.json"), { devDependencies: { zip: "1.0.0", tar: "2.0.0" } });
+			write(join(p, "dev.openagentd", "plugin.ts"), 'export default { hooks: { "tool.after"() {} } };\n');
+			write(join(p, "test", "plugin.test.ts"), "// two\n");
+		});
+		const out = firstPartyGate(r, base, false);
+		expect(out.problems).toEqual([
+			"plugins/notes: Hooks widens: adds tool.after; a maintainer must add the capability-change label",
+			"plugins/notes: Dependencies widens: adds tar@2.0.0; a maintainer must add the capability-change label",
+			"plugins/notes: Network hosts widens: adds evil.example; a maintainer must add the capability-change label",
+			"plugins/notes: Environment variables widens: adds HOME; a maintainer must add the capability-change label",
+		]);
+		const allowed = firstPartyGate(r, base, true);
+		expect(allowed.problems).toEqual([]);
+		expect(allowed.notes).toContain("plugins/notes: Network hosts widens: adds evil.example (allowed by the capability-change label)");
+	});
+
+	test("a new version of a dependency is not a wider reach; an MCP server is", () => {
+		const { r, base } = pullRequest((p) => {
+			write(join(p, "package.json"), { devDependencies: { zip: "1.0.1" } });
+			write(join(p, "mcp.json"), { mcpServers: { notes: { url: "https://mcp.notes.example/mcp" } } });
+		});
+		expect(firstPartyGate(r, base, false).problems).toEqual(["plugins/notes: MCP servers widens: adds notes at https://mcp.notes.example/mcp; a maintainer must add the capability-change label"]);
+	});
+
+	test("dependencies are exact versions with no install scripts", () => {
+		const { r, base } = pullRequest((p) => write(join(p, "package.json"), { scripts: { postinstall: "node x.js", test: "bun test" }, devDependencies: { zip: "^1.0.0" } }));
+		expect(firstPartyGate(r, base, true).problems).toEqual([
+			'plugins/notes/package.json: devDependencies zip must be an exact version like 1.2.3, not "^1.0.0"',
+			"plugins/notes/package.json: no install scripts (postinstall)",
+		]);
+	});
+
+	test("no minified or vendored files", () => {
+		const { r, base } = pullRequest((p) => {
+			write(join(p, "dev.openagentd", "lib.min.js"), "x\n");
+			write(join(p, "dev.openagentd", "vendor", "zip.js"), "x\n");
+			write(join(p, "dev.openagentd", "packed.js"), `var a=${"1+".repeat(600)}1;\n`);
+			write(join(p, "test", "plugin.test.ts"), "// two\n");
+		});
+		expect(firstPartyGate(r, base, false).problems).toEqual([
+			"plugins/notes/dev.openagentd/lib.min.js: no minified code",
+			"plugins/notes/dev.openagentd/packed.js: a line of 1208 characters looks minified; commit readable code",
+			"plugins/notes/dev.openagentd/vendor/zip.js: no vendored code; declare the dependency in package.json instead",
+		]);
+	});
+
+	test("a code change needs a test change; docs alone do not", () => {
+		const code = pullRequest((p) => write(join(p, "dev.openagentd", "plugin.ts"), "export default { tools: [] };\n"));
+		expect(firstPartyGate(code.r, code.base, false).problems).toEqual([
+			"plugins/notes: the code changes (plugins/notes/dev.openagentd/plugin.ts) need a change under plugins/notes/test/",
+		]);
+		const docs = pullRequest((p) => write(join(p, "README.md"), "Notes.\n"));
+		expect(firstPartyGate(docs.r, docs.base, false).problems).toEqual([]);
+	});
+
+	test("a removed plugin, and a pull request that changes none", () => {
+		const removed = pullRequest((p) => rmSync(p, { recursive: true }));
+		expect(firstPartyGate(removed.r, removed.base, false)).toEqual({ problems: [], notes: ["plugins/notes: removed"] });
+		const none = pullRequest(() => {});
+		expect(firstPartyGate(none.r, none.base, false).notes).toEqual(["No first-party plugin changes in this pull request."]);
+	});
+});

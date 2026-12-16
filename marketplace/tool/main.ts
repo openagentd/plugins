@@ -7,6 +7,8 @@
 //   bun marketplace/tool/main.ts pin <id>   point a first-party plugin's entry at HEAD
 //   bun marketplace/tool/main.ts summary --base <commit> --author <login> [--repo <path>]
 //                                           Markdown for a pull request's reviewer
+//   bun marketplace/tool/main.ts first-party --base <commit> [--repo <path>] [--capability-change]
+//                                           the gate for a pull request that changes plugins/<name>/
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { adds, readCaps } from "./caps.ts";
 import { probe } from "./connect.ts";
 import { Checkouts, pinProblems } from "./fetch.ts";
+import { LABEL, firstPartyGate } from "./firstparty.ts";
 import { build, withAdds } from "./list.ts";
 import { pin } from "./pin.ts";
 import { summary } from "./summary.ts";
@@ -109,6 +112,21 @@ function cmdSummary(args: string[]): number {
 	return 0;
 }
 
+function cmdFirstParty(args: string[]): number {
+	const i = args.indexOf("--base");
+	const base = i >= 0 ? args[i + 1] : undefined;
+	const r = args.indexOf("--repo");
+	if (!base) {
+		console.error("usage: bun marketplace/tool/main.ts first-party --base <commit> [--repo <path>] [--capability-change]");
+		return 2;
+	}
+	const { problems, notes } = firstPartyGate(r >= 0 ? (args[r + 1] as string) : join(ROOT, ".."), base, args.includes(`--${LABEL}`));
+	console.log("## First-party plugins in this pull request\n");
+	for (const n of notes) console.log(`- ✓ ${n}`);
+	for (const p of problems) console.log(`- ✗ ${p}`);
+	return problems.length ? 1 : 0;
+}
+
 const cmd = process.argv[2];
 if (cmd === "build") process.exit(cmdBuild());
 else if (cmd === "check") process.exit(cmdCheck());
@@ -116,7 +134,8 @@ else if (cmd === "plugins") process.exit(cmdPlugins());
 else if (cmd === "connect") process.exit(await cmdConnect());
 else if (cmd === "pin") process.exit(cmdPin(process.argv[3]));
 else if (cmd === "summary") process.exit(cmdSummary(process.argv.slice(3)));
+else if (cmd === "first-party") process.exit(cmdFirstParty(process.argv.slice(3)));
 else {
-	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect | pin <id> | summary …");
+	console.error("usage: bun marketplace/tool/main.ts build | check | plugins | connect | pin <id> | summary … | first-party …");
 	process.exit(2);
 }

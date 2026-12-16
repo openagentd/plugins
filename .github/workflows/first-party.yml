@@ -1,0 +1,47 @@
+name: first-party
+
+# The gate for a pull request that changes a first-party plugin under
+# plugins/: its reach may not widen without the capability-change label,
+# dependencies are exact with no install scripts, nothing is minified or
+# vendored, and a code change comes with a test change. The label is read
+# from the event, so a maintainer adding it re-runs the check.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths: ["plugins/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-party-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.0
+      - name: First-party plugin gate
+        # The gate runs from the base commit, so a pull request cannot change it.
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'capability-change') }}
+        run: |
+          git worktree add --quiet --detach "$RUNNER_TEMP/base" "$BASE"
+          tool="$RUNNER_TEMP/base/marketplace/tool/main.ts"
+          if ! grep -q '"first-party"' "$tool"; then
+            echo "The base commit has no first-party gate yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          flag=()
+          if [ "$LABELLED" = "true" ]; then flag=(--capability-change); fi
+          bun "$tool" first-party --repo "$GITHUB_WORKSPACE" --base "$BASE" "${flag[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
