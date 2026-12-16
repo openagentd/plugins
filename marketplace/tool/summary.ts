@@ -1,7 +1,8 @@
 // The summary a pull request's CI run shows its reviewer: for each changed
 // entry, what it points at, and for a plugin what its files at the pinned
 // commit add and ask for (caps.ts), and for an update what changed since the
-// previous pin, with anything that widens its reach said first.
+// previous pin: first what makes the app ask the user before it updates, then
+// the hooks, host APIs and dependencies it installs without asking.
 //
 // CI runs this file from the base commit, never from the pull request, so a
 // pull request cannot change what its own summary says.
@@ -70,16 +71,18 @@ function capLines(c: Caps, minApp: unknown): string[] {
 	return lines;
 }
 
-/** The change since the previous pin, widened reach first. */
+/** The change since the previous pin: what the app asks about, then what it does not ask about, then the rest. */
 function diffLines(before: Caps, after: Caps): string[] {
 	const changes = diffCaps(before, after);
 	if (!changes.length) return ["- Nothing it adds or asks for changed."];
 	const widened = changes.filter((c) => c.widens);
+	const unasked = changes.filter((c) => c.unasked);
 	const lines = widened.length
-		? ["- **⚠ Widens its reach since the previous pin:**", ...widened.map((c) => `  - ${c.label}: adds ${items(c.added)}`)]
-		: ["- Asks for nothing new since the previous pin."];
+		? ["- **⚠ Asks for more since the previous pin; the app waits for the user's OK before updating:**", ...widened.map((c) => `  - ${c.label}: adds ${items(c.added)}`)]
+		: ["- Asks for nothing new since the previous pin: installed copies update by themselves."];
+	if (unasked.length) lines.push("- **Read these: the app installs them without asking:**", ...unasked.map((c) => `  - ${c.label}: adds ${items(c.added)}`));
 	for (const c of changes) {
-		const parts = [c.added.length && !c.widens ? `adds ${items(c.added)}` : "", c.removed.length ? `removes ${items(c.removed)}` : ""].filter(Boolean);
+		const parts = [c.added.length && !c.widens && !c.unasked ? `adds ${items(c.added)}` : "", c.removed.length ? `removes ${items(c.removed)}` : ""].filter(Boolean);
 		if (parts.length) lines.push(`- ${c.label}: ${parts.join("; ")}`);
 	}
 	return lines;

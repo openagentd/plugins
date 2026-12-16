@@ -130,18 +130,27 @@ the quickest to review.
 ### How automatic updates work
 
 When an entry moves to a new pin, the app compares what the plugin asks for
-at the new pin with what the user already allowed:
+at the new pin with what the installed copy asks for. It asks for more when
+the new pin has:
 
-- If the new pin asks for nothing new (no new permission, network host,
-  environment variable, hook, MCP server or host API), installed copies update
-  to it by themselves.
-- If it asks for more, the app shows the user what is new, and updates only
-  after the user approves.
-- A plugin installed from a git URL or a folder is never updated
-  automatically.
+- a wider permission: a new network host or any network, a listening port, a
+  folder, a command, an environment variable, more workspace access, or a
+  provider's credentials;
+- a new MCP server, or a changed command, arguments or address for one;
+- a panel or a settings page that reaches a new origin (its `csp`
+  `connectDomains` or `resourceDomains`);
+- code (`dev.openagentd/plugin.ts`, `.js` or `.luau`) where there was none.
 
-The pull request summary lists what widens since the previous pin, so you and
-the reviewer know which of the two your update is.
+If it asks for none of these, installed copies update to it by themselves. If
+it does, the app shows the user what is new and updates only after the user
+approves.
+
+Hooks, host APIs, tools, dependencies and changes to existing code do not
+make the app ask. A reviewer reads them in the change itself.
+A plugin installed from a git URL or a folder is never updated automatically.
+
+The pull request summary lists, for an update, what makes the app ask, and
+separately the hooks, host APIs and dependencies it installs without asking.
 
 ## Change a first-party plugin
 
@@ -159,21 +168,29 @@ A pull request that changes `plugins/<name>/` runs a stricter check
 (`.github/workflows/first-party.yml`), because these plugins ship under
 OpenAgentd's name:
 
-- The plugin's reach may not widen: no new permission or permission value,
-  network host, environment variable, hook, MCP server or dependency. A
-  maintainer can allow one by adding the `capability-change` label, after
-  reading why it is needed. Say why in the pull request.
-- Dependencies in `package.json` are exact versions (`1.2.3`, not `^1.2.3`),
-  and `package.json` has no install scripts (`preinstall`, `install`,
-  `postinstall`, `prepare` and the like).
-- No minified or vendored files: nothing under `node_modules/`, `vendor/` or
-  `third_party/`, no `*.min.js`, and no line over 1000 characters in a
-  script.
-- A change to the plugin's code comes with a change under its `test/`
-  folder.
+- The plugin's reach may not widen: nothing that makes the app ask before an
+  update (see above), and no new hook or dependency. A maintainer can allow
+  one by adding the `capability-change` label, after reading why it is
+  needed. Say why in the pull request. Hooks are found by their names in the
+  code, so this is a best effort: a hook whose name is built at run time is
+  not seen, and the reviewer still reads the code.
+- Every `package.json` in the plugin pins its dependencies to exact versions
+  (`1.2.3`, not `^1.2.3`) and has no install scripts (`preinstall`,
+  `install`, `postinstall`, `prepare` and the like), `workspaces`,
+  `overrides`, `resolutions` or `trustedDependencies`. This is checked on the
+  whole plugin, so a `package.json` that breaks it fails every pull request
+  that touches the plugin until it is fixed.
+- No minified, vendored or compiled files: nothing under `node_modules/`,
+  `vendor/` or `third_party/`, no `*.min.js`, no `.wasm` or native library,
+  no code line over 1000 characters outside string literals, and no script
+  whose lines average over 200 characters. Any other binary file is listed for
+  the reviewer to check by hand.
+- A change to the plugin's code comes with an added or changed test file
+  (`*.test.*`).
 
 Run it locally against `main` with
-`bun marketplace/tool/main.ts first-party --base main`.
+`bun marketplace/tool/main.ts first-party --base main`. It reads committed
+files only: commit your change first.
 
 ## Review
 
@@ -185,8 +202,9 @@ whether you own the plugin's repository.
 The reviewer reads:
 
 - a connector: the address belongs to the service it names;
-- a plugin: its code at the pinned commit, and what it asks for (permissions,
-  environment variables, network hosts, hooks);
+- a plugin: its code at the pinned commit, what it asks for (permissions,
+  environment variables, network hosts, page origins), and the hooks, host
+  APIs and dependencies the app installs without asking;
 - the name, the description and the category, for what a user sees in the app.
 
 Pull requests are squash-merged. `main` is never rewritten, because the pins

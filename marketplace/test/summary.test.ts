@@ -88,7 +88,7 @@ describe("the pull request summary", () => {
 				"- Network hosts: `api.notes.example`",
 				"- Environment variables: `NOTES_TOKEN`",
 				"- Other permissions: `workspace`: read, write",
-				"- Panel hosts: none",
+				"- Page origins: none",
 				"- Hooks: `tool.after`",
 				"- Host APIs: `log`",
 				"- Dependencies: none",
@@ -111,13 +111,15 @@ describe("the pull request summary", () => {
 			[
 				"#### Changes since the previous pin",
 				"",
-				"- **⚠ Widens its reach since the previous pin:**",
+				"- **⚠ Asks for more since the previous pin; the app waits for the user's OK before updating:**",
 				"  - MCP servers: adds `notes runs npx -y notes-mcp@1.2.3`, `remote at https://mcp.notes.example/mcp`",
-				"  - Hooks: adds `tool.after`",
-				"  - Host APIs: adds `log`",
 				"  - Environment variables: adds `NOTES_TOKEN`",
 				"  - Network hosts: adds `api.notes.example`",
 				"  - Permission `workspace`: adds `read`, `write`",
+				"  - Code: adds `running its own code`",
+				"- **Read these: the app installs them without asking:**",
+				"  - Hooks: adds `tool.after`",
+				"  - Host APIs: adds `log`",
 			].join("\n"),
 		);
 	});
@@ -129,7 +131,7 @@ describe("the pull request summary", () => {
 			(r) => json(file(r), entry(src.url, src.v2)),
 		);
 		const md = summary(r, base, "someone");
-		expect(md).toContain("- Asks for nothing new since the previous pin.\n- Commands: adds `draft`\n- Keybindings: adds `Mod+Alt+D → draft`");
+		expect(md).toContain("- Asks for nothing new since the previous pin: installed copies update by themselves.\n- Commands: adds `draft`\n- Keybindings: adds `Mod+Alt+D → draft`");
 		expect(md).toContain("- App versions: `>=4.1.0` (min_app 4.1.0)");
 		expect(md).toContain("- App versions: adds `>=4.1.0`");
 	});

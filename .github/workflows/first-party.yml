@@ -2,14 +2,15 @@ name: first-party
 
 # The gate for a pull request that changes a first-party plugin under
 # plugins/: its reach may not widen without the capability-change label,
-# dependencies are exact with no install scripts, nothing is minified or
-# vendored, and a code change comes with a test change. The label is read
-# from the event, so a maintainer adding it re-runs the check.
+# dependencies are exact with no install scripts, nothing is minified,
+# vendored or compiled, and a code change comes with a test file. The label
+# is read from the event, so a maintainer adding it re-runs the check.
+# It runs on every pull request, so it can be a required check: the tool
+# itself passes one that changes no first-party plugin.
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-    paths: ["plugins/**"]
 
 permissions:
   contents: read
