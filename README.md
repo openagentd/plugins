@@ -95,6 +95,12 @@ has the steps.
   the source's main branch, so it stays fetchable.
 - `sha256`: the plugin's fingerprint (`agentd-plugin-tree-v1`) at that commit.
   `agentd plugin check <folder>` prints it as `sha256 (marketplace)`.
+- `min_app`: the oldest app version that shows the plugin. When `plugin.json`
+  names app versions in `extensions["dev.openagentd"].engines.openagentd`
+  (like `">=4.1.0 <5"`), `min_app` is required and must be inside that range.
+  A plugin that uses `contributes.keybindings` or `contributes.themes` needs
+  `min_app` 4.1.0 or newer (the table is `FEATURE_SINCE` in
+  `marketplace/tool/versions.ts`). `make marketplace-plugins` checks both.
 
 The app installs a plugin with
 `agentd plugin add <source> --path <path> --rev <rev> --sha256 <sha256>`, which

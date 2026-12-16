@@ -52,3 +52,25 @@ describe("checking a plugin's pins against its source", () => {
 		expect(pinProblems(entry({ path: undefined }), checkouts)).toContain("no readable plugin.json in the plugin folder");
 	});
 });
+
+describe("the app versions an entry claims, against its manifest", () => {
+	const r = mkdtempSync(join(tmpdir(), "src-"));
+	git(r, "init", "--quiet", "-b", "main");
+	const dev = { api: 2, engines: { openagentd: ">=4.1.0 <5" }, contributes: { commands: [{ id: "go", title: "Go", run: "go" }], keybindings: [{ command: "go", key: "Mod+Alt+G" }] } };
+	writeFileSync(join(r, "plugin.json"), JSON.stringify({ name: "keys", extensions: { "dev.openagentd": dev } }));
+	git(r, "add", ".");
+	git(r, "commit", "--quiet", "-m", "one");
+	const pins = { id: "keys", source: `file://${r}`, rev: git(r, "rev-parse", "HEAD"), sha256: treeHash(r) };
+	const checkouts = new Checkouts();
+
+	test("min_app inside the range and new enough for keybindings passes", () => {
+		expect(pinProblems({ ...pins, min_app: "4.1.0" }, checkouts)).toEqual([]);
+	});
+
+	test("an older min_app fails on both counts", () => {
+		expect(pinProblems({ ...pins, min_app: "4.0.0" }, checkouts)).toEqual([
+			"min_app 4.0.0 is outside the app versions plugin.json names (>=4.1.0 <5)",
+			"plugin.json uses contributes.keybindings, which needs min_app 4.1.0 or newer",
+		]);
+	});
+});

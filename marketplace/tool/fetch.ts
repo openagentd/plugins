@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { type Obj, isObj } from "./rules.ts";
 import { treeHash } from "./tree.ts";
+import { versionProblems } from "./versions.ts";
 
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -82,6 +83,7 @@ export function pinProblems(e: Obj, checkouts: Checkouts): string[] {
 	try {
 		const m: unknown = JSON.parse(readFileSync(manifest, "utf8"));
 		name = isObj(m) ? m.name : undefined;
+		if (isObj(m)) problems.push(...versionProblems(e, m));
 	} catch {
 		problems.push("no readable plugin.json in the plugin folder");
 	}
