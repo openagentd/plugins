@@ -70,6 +70,18 @@ the `author`; `make marketplace-check` refuses it for any other source.
 - **It works on its `min_app` release.** Install it on that version of
   OpenAgentd and use it. If `plugin.json` names app versions in
   `engines.openagentd`, `min_app` must be inside that range.
+- **You show that it works.** In the pull request, give the OpenAgentd
+  version and the operating system you tested on, the install command you
+  used (`agentd plugin add <source> --rev <rev> --sha256 <sha256>`, so the
+  files are the pinned ones), and what you did with each tool, provider or
+  command it adds, with what came back: pasted output or a screenshot.
+  Passing tests are welcome, but they do not replace this.
+- **Its code is safe to read and test.** Maintainers read a plugin's code
+  and never run it on their own machines; they run its tests only in CI or
+  in a throwaway container. So every `package.json` pins exact versions
+  (`1.2.3`) and has no install scripts (`preinstall`, `install`,
+  `postinstall`, `prepare` and the like), and the tests, if any, need no
+  network, no files outside the plugin's folder and no keys.
 - **It asks only for what it uses.** Every permission, network host,
   environment variable, hook and MCP server has a use you can point to in the
   code.
@@ -206,6 +218,10 @@ maintainer reviews every one before it is merged. For each changed entry,
 the run's summary lists what it points at and, for a plugin, what its files
 at the pinned commit add and ask for, what widens since the previous pin, and
 whether you own the plugin's repository.
+
+Your evidence that the plugin works helps the review; it does not replace it.
+A maintainer still reads the code at the pin, and for an update the whole
+change since the previous pin, even when it asks for nothing new.
 The reviewer reads:
 
 - a connector: the address belongs to the service it names;
