@@ -3,8 +3,9 @@ name: openagentd-review
 # Reviews each pull request with OpenAgentd and posts the review as
 # openagentd[bot], one comment updated on each push. The model and its
 # credentials come from secrets; the review reads the diff only and runs
-# no code from the pull request. Dependabot's runs get no Actions secrets,
-# so its pull requests are skipped.
+# no code from the pull request. Runs that Dependabot triggers get no
+# Actions secrets, so they are skipped; a maintainer's push to a Dependabot
+# branch is reviewed.
 
 on:
   pull_request:
@@ -25,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: openagentd/review-action@6e870a6af5f905188074f1b33256dbcb4c0cf00b # v1.1.0
+      - uses: openagentd/review-action@c37bd2f2db3d67a4b294e6c13854317902be9041 # v1.1.1
         with:
           model: ${{ secrets.REVIEW_MODEL }}
           credentials: ${{ secrets.REVIEW_CREDENTIALS }}
