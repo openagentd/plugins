@@ -14,18 +14,16 @@ name: openagentd-review
 # review's cloud role trusts only this workflow.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, ready_for_review, labeled]
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
 
 permissions:
   contents: read
   pull-requests: read
   id-token: write
 
-# Adding a label other than openagentd-review gets its own group, so it does
-# not cancel a review in progress.
 concurrency:
-  group: openagentd-review-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'openagentd-review' && github.run_id || 'review' }}
+  group: openagentd-review-test-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: openagentd/review-action@e93e7cf6786fa7dd528f826ecb2be955f332d356 # v1.2.1
+      - uses: openagentd/review-action@9374be5fec2499eb266b8cd8865ac26e77adcc48 # main, review as a PR review (test)
         with:
           model: ${{ secrets.REVIEW_MODEL }}
           credentials: ${{ secrets.REVIEW_CREDENTIALS }}
