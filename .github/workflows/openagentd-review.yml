@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: openagentd/review-action@9374be5fec2499eb266b8cd8865ac26e77adcc48 # main, review as a PR review (test)
+      - uses: openagentd/review-action@8137e089eb865e993f63e5b2a2b184a2f7b30bf0 # main, review + cost limits (test)
         with:
           model: ${{ secrets.REVIEW_MODEL }}
           credentials: ${{ secrets.REVIEW_CREDENTIALS }}
