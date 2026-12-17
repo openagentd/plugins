@@ -80,8 +80,10 @@ the `author`; `make marketplace-check` refuses it for any other source.
   and never run it on their own machines; they run its tests only in CI or
   in a throwaway container. So every `package.json` pins exact versions
   (`1.2.3`) and has no install scripts (`preinstall`, `install`,
-  `postinstall`, `prepare` and the like), and the tests, if any, need no
-  network, no files outside the plugin's folder and no keys.
+  `postinstall`, `prepare` and the like), workspaces, overrides, resolutions
+  or trusted dependencies; `make marketplace-plugins` checks this at the pin.
+  The tests, if any, need no network, no files outside the plugin's folder
+  and no keys.
 - **It asks only for what it uses.** Every permission, network host,
   environment variable, hook and MCP server has a use you can point to in the
   code.

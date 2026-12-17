@@ -53,6 +53,25 @@ describe("checking a plugin's pins against its source", () => {
 	});
 });
 
+describe("a listed plugin's package.json", () => {
+	const r = mkdtempSync(join(tmpdir(), "src-"));
+	git(r, "init", "--quiet", "-b", "main");
+	writeFileSync(join(r, "plugin.json"), JSON.stringify({ name: "pkg" }));
+	mkdirSync(join(r, "sub"));
+	writeFileSync(join(r, "sub", "package.json"), JSON.stringify({ dependencies: { a: "^1.0.0", b: "2.0.0" }, scripts: { postinstall: "x", test: "y" }, overrides: {} }));
+	git(r, "add", ".");
+	git(r, "commit", "--quiet", "-m", "one");
+	const pins = { id: "pkg", source: `file://${r}`, rev: git(r, "rev-parse", "HEAD"), sha256: treeHash(r) };
+
+	test("inexact versions, install scripts and overrides fail, in nested folders too", () => {
+		expect(pinProblems(pins, new Checkouts())).toEqual([
+			'sub/package.json: dependencies a must be an exact version like 1.2.3, not "^1.0.0"',
+			"sub/package.json: no install scripts (postinstall)",
+			"sub/package.json: no overrides",
+		]);
+	});
+});
+
 describe("the app versions an entry claims, against its manifest", () => {
 	const r = mkdtempSync(join(tmpdir(), "src-"));
 	git(r, "init", "--quiet", "-b", "main");

@@ -4,9 +4,10 @@
 // fingerprint.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
+import { packageProblems } from "./firstparty.ts";
 import { type Obj, isObj } from "./rules.ts";
 import { treeHash } from "./tree.ts";
 import { versionProblems } from "./versions.ts";
@@ -88,6 +89,7 @@ export function pinProblems(e: Obj, checkouts: Checkouts): string[] {
 		problems.push("no readable plugin.json in the plugin folder");
 	}
 	if (name !== undefined && name !== e.id) problems.push(`id must equal the manifest's name (${JSON.stringify(name)})`);
+	problems.push(...packageProblems(packageFiles(folder)));
 	try {
 		const sha = treeHash(folder);
 		if (sha !== e.sha256) problems.push(`sha256 does not match the folder at ${e.rev}: it is ${sha}`);
@@ -95,4 +97,16 @@ export function pinProblems(e: Obj, checkouts: Checkouts): string[] {
 		problems.push(`cannot fingerprint the folder: ${(err as Error).message}`);
 	}
 	return problems;
+}
+
+/** Every package.json under `folder`, outside .git, by its path in the folder. */
+function packageFiles(folder: string) {
+	const out = new Map<string, { link: boolean; body: Buffer }>();
+	for (const rel of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
+		const path = rel.split(sep).join("/");
+		if (!/(^|\/)package\.json$/.test(path) || /(^|\/)\.git\//.test(path)) continue;
+		const link = lstatSync(join(folder, rel)).isSymbolicLink();
+		out.set(path, { link, body: link ? Buffer.alloc(0) : readFileSync(join(folder, rel)) });
+	}
+	return out;
 }

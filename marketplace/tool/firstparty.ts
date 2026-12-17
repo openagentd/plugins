@@ -92,7 +92,8 @@ function capsAt(snap: Snapshot, name: string) {
 	}
 }
 
-function packageProblems(snap: Snapshot): string[] {
+/** Problems with each package.json in `snap`: inexact versions, install scripts, workspaces, overrides. Also run on listed plugins. */
+export function packageProblems(snap: Snapshot): string[] {
 	const p: string[] = [];
 	for (const [file, { link, body }] of snap) {
 		if (!/(^|\/)package\.json$/.test(file)) continue;
