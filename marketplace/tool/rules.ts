@@ -111,6 +111,11 @@ export function pluginProblems(e: unknown): string[] {
 		p.push("author may name OpenAgentd only for a source under https://github.com/openagentd/");
 	}
 	if ("homepage" in e && !isHttps(e.homepage)) p.push("homepage must be https, with no user information");
+	// The homepage is where people read the plugin, so it must show the code the
+	// app installs: the source repository or a page inside it.
+	else if ("homepage" in e && typeof e.source === "string" && !insideRepo(e.homepage as string, e.source)) {
+		p.push("homepage must be the source repository or a page inside it");
+	}
 	const src = e.source;
 	if (!(typeof src === "string" && src.startsWith("https://") && isHttps(src) && LITERAL.test(src))) {
 		p.push("source must be an https git URL with no user information, of A-Z a-z 0-9 . _ ~ : / @ % + - only");
@@ -129,4 +134,15 @@ export function pluginProblems(e: unknown): string[] {
 	if (!hex(e.sha256, [64])) p.push("sha256 must be the plugin's fingerprint: 64 lowercase hex");
 	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 4.0.0");
 	return p;
+}
+
+/** Whether `page` is the repository `source` (a git URL) or a page under it. */
+function insideRepo(page: string, source: string): boolean {
+	try {
+		const repo = new URL(source.replace(/\.git$/, "")).href.replace(/\/+$/, "").toLowerCase();
+		const href = new URL(page).href.toLowerCase();
+		return href === repo || href.startsWith(`${repo}/`);
+	} catch {
+		return false;
+	}
 }

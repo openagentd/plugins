@@ -128,6 +128,25 @@ describe("plugin entries", () => {
 		expect(pluginProblems(plugin({ author: "Ada", source: theirs }))).toEqual([]);
 		expect(pluginProblems(plugin({ author: "OpenAgentd", source: "https://github.com/openagentd-fan/x.git" })).length).toBe(1);
 	});
+
+	test("the homepage is the source repository or a page inside it", () => {
+		const refused = ["homepage must be the source repository or a page inside it"];
+		for (const homepage of [
+			"https://github.com/openagentd/plugins",
+			"https://github.com/openagentd/plugins/",
+			"https://github.com/OpenAgentd/Plugins/tree/main/release-notes",
+		]) {
+			expect(pluginProblems(plugin({ homepage }))).toEqual([]);
+		}
+		for (const homepage of [
+			"https://github.com/someone/plugins",
+			"https://github.com/openagentd/plugins-fork/tree/main",
+			"https://github.com/openagentd/plugins/../evil/tree/main",
+			"https://example.com/openagentd/plugins",
+		]) {
+			expect(pluginProblems(plugin({ homepage }))).toEqual(refused);
+		}
+	});
 });
 
 describe("plugin names are plain words", () => {
