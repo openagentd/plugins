@@ -37,7 +37,7 @@ jobs:
   review:
     if: ${{ !github.event.pull_request.draft && github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       # A slow or broken fetch must not stop the review: it then reads
       # without the sources that were not fetched in time.
@@ -105,6 +105,8 @@ jobs:
           # the bot's last review.
           force: ${{ github.event.action == 'labeled' && github.event.label.name == 'openagentd-review' }}
           show-model: false
+          # Reading a plugin's source takes longer than the 10-minute default.
+          timeout: 15m
           extra-dir: ${{ runner.temp }}/plugin-sources
           instructions: >-
             `.pr-extra/<id>/` holds the plugin each entry this pull request
