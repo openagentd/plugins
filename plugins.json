@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "media-generation",
+      "name": "Media generation",
+      "description": "Image and video generation: OpenAI Images, ChatGPT (Codex) images, Gemini images and Veo video.",
+      "category": "media",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/media-generation",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/media-generation",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "e2bbfdeaa239b5caee7a916c223c4eaa9ac1cb50ce43c789e78f8fc77d6c5245",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 2,
+        "skills": 1,
+        "mcpServers": 0,
+        "settings": true,
+        "permissions": [
+          "credentials",
+          "net",
+          "workspace"
+        ]
+      }
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "description": "Read and create local Excel, Word and PowerPoint files, fill Word and PowerPoint templates, and draft quotations from a price list. Originals stay in place.",
+      "category": "work",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/office",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/office",
+      "rev": "acff8ba17fc1a3e5a8de0422dbacc9a54c87a0cc",
+      "sha256": "5f12424ece7990e02cda202f9f34996226cad3d817278c76d73eddadf1d8f9d0",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 11,
+        "skills": 1,
+        "mcpServers": 0,
+        "settings": false,
+        "permissions": [
+          "workspace"
+        ]
+      }
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "description": "Hand coding tasks to the Claude Code CLI (claude) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/claude-code",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/claude-code",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "ec0ae66d5aacf360eda5c30316b091088bb2c23e1a6d838703bb65290854fe12",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 0,
+        "skills": 1,
+        "mcpServers": 0,
+        "settings": false,
+        "permissions": []
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "description": "Hand coding tasks to the Codex CLI (codex) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/codex",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/codex",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "7829384a7d6315adf8ce87b6ba6c7493af5032ddf34c5357c4a39a0f6488ab50",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 0,
+        "skills": 1,
+        "mcpServers": 0,
+        "settings": false,
+        "permissions": []
+      }
+    },
+    {
+      "id": "antigravity",
+      "name": "Antigravity",
+      "description": "Hand coding tasks to the Antigravity CLI (agy) as a background command, in a folder you name.",
+      "category": "dev",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/antigravity",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/antigravity",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "fa39473c15d234461166a7d4720b9000754c1c156eb1db92a86abd5e74ea20a3",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 0,
+        "skills": 1,
+        "mcpServers": 0,
+        "settings": false,
+        "permissions": []
+      }
+    },
+    {
+      "id": "secret-scrubber",
+      "name": "Secret scrubber",
+      "description": "Redacts credentials from tool results before the model sees them: tokens, keys, passwords and sensitive environment variables.",
+      "category": "security",
+      "author": "OpenAgentd",
+      "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/secret-scrubber",
+      "source": "https://github.com/openagentd/plugins.git",
+      "path": "plugins/secret-scrubber",
+      "rev": "c8568be641518d1dd0e43339867521d527410cdc",
+      "sha256": "035eac1fe99a96a5bc05796a810605b684a9a0e6262652f1e97d6faff6fc79b1",
+      "min_app": "4.0.0",
+      "adds": {
+        "commands": 0,
+        "panels": 0,
+        "statusItems": 0,
+        "keybindings": 0,
+        "themes": 0,
+        "tools": 0,
+        "skills": 0,
+        "mcpServers": 0,
+        "settings": false,
+        "permissions": [
+          "env"
+        ]
+      }
+    }
+  ]
+}
