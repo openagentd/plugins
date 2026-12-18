@@ -97,7 +97,7 @@ jobs:
             mv "$WORK/$id/$path" "$OUT/$id"
             echo "Fetched $id at $rev${path:+ ($path)}: $files files."
           done
-      - uses: openagentd/review-action@4640a58c8388e15f8267226c97d1ddb81e0ce325 # v1.7.1
+      - uses: openagentd/review-action@bd27d3c45b2e4ca526ce7b8821f93abbd0328003 # v1.7.2
         with:
           model: ${{ secrets.REVIEW_MODEL }}
           credentials: ${{ secrets.REVIEW_CREDENTIALS }}
