@@ -6,6 +6,10 @@ name: openagentd-review
 # the base branch's files, which the action fetches itself; it can only read
 # them, and it runs no code from the pull request.
 #
+# For each plugin entry the pull request adds or changes, the step before the
+# review fetches the plugin's source at its pinned rev, as files only, so the
+# reviewer can read the plugin's code. Nothing from it runs.
+#
 # pull_request_target runs this file from main, with secrets, for pull
 # requests from forks too. That is safe only while this job never checks out
 # or runs the pull request's code: never add a checkout step here. A fork's
@@ -35,7 +39,43 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: openagentd/review-action@177151ff44370ebb269595f0170dcef13d70ad31 # v1.6.0
+      - name: Fetch the plugins the pull request lists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OUT: ${{ runner.temp }}/plugin-sources
+        run: |
+          mkdir -p "$OUT"
+          # https only, no prompt, and no system git config (so no LFS filter).
+          export GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1
+          skip() { echo "::notice::$1: $2; the review reads without its source."; rm -rf "${dest:?}"; }
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename' |
+            grep -E '^marketplace/plugins/[a-z0-9-]+\.json$' | while read -r f; do
+            dest="$OUT/.tmp"
+            entry="$(gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$f?ref=$HEAD_SHA")" || { skip "$f" "cannot read it"; continue; }
+            id="$(jq -r '.id // empty' <<<"$entry" 2>/dev/null)" || id=""
+            source="$(jq -r '.source // empty' <<<"$entry" 2>/dev/null)" || source=""
+            rev="$(jq -r '.rev // empty' <<<"$entry" 2>/dev/null)" || rev=""
+            grep -qxE '[a-z0-9-]+' <<<"$id" || { skip "$f" "no valid id"; continue; }
+            grep -qxE 'https://[A-Za-z0-9._/-]+' <<<"$source" || { skip "$id" "source is not a plain https URL"; continue; }
+            grep -qxE '[0-9a-f]{40}|[0-9a-f]{64}' <<<"$rev" || { skip "$id" "rev is not a commit hash"; continue; }
+            [ ! -e "$OUT/$id" ] || { echo "::notice::$id: listed twice; fetched once."; continue; }
+            dest="$OUT/$id"
+            format=sha1; [ "${#rev}" = 64 ] && format=sha256
+            if ! { git init -q --object-format="$format" "$dest" &&
+              timeout 120 git -C "$dest" fetch -q --depth 1 --no-tags -- "$source" "$rev" &&
+              git -C "$dest" -c advice.detachedHead=false checkout -q FETCH_HEAD &&
+              [ "$(git -C "$dest" rev-parse HEAD)" = "$rev" ]; }; then
+              skip "$id" "cannot fetch $source at $rev"; continue
+            fi
+            rm -rf "$dest/.git"
+            [ "$(du -sk "$dest" | cut -f1)" -le 20480 ] || { skip "$id" "source is over 20 MB"; continue; }
+            [ "$(find "$dest" | wc -l)" -le 3000 ] || { skip "$id" "source has over 3000 files"; continue; }
+            echo "Fetched $id at $rev."
+          done
+      - uses: openagentd/review-action@13ef2689f0820eea99feaefdaa53807d41b663ec # v1.7.0
         with:
           model: ${{ secrets.REVIEW_MODEL }}
           credentials: ${{ secrets.REVIEW_CREDENTIALS }}
@@ -43,3 +83,15 @@ jobs:
           # the bot's last review.
           force: ${{ github.event.action == 'labeled' && github.event.label.name == 'openagentd-review' }}
           show-model: false
+          extra-dir: ${{ runner.temp }}/plugin-sources
+          instructions: >-
+            `.pr-extra/<id>/` holds the source of each plugin entry this pull
+            request adds or changes, as files at the entry's pinned `rev` from
+            its `source`; when the entry has a `path`, only that folder is
+            installed. A missing folder means it could not be fetched, and the
+            run's log says why. Read the plugin's code and check that it does
+            what the entry and the pull request say. Report anything unsafe or
+            undisclosed: network calls to hosts it does not name, reading
+            credentials or files it does not need, running commands, obfuscated
+            or minified code. The marketplace CI checks `sha256`, the manifest
+            name and `path`; do not repeat those checks.
