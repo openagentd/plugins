@@ -11,7 +11,7 @@ function plugin(id: string, extra: Record<string, unknown> = {}) {
 	return {
 		sha256: SHA,
 		rev: REV,
-		path: id,
+		path: `plugins/${id}`,
 		source: "https://github.com/openagentd/plugins.git",
 		description: `The ${id} plugin.`,
 		name: id.toUpperCase(),

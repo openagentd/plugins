@@ -10,7 +10,7 @@ function plugin(over: Record<string, unknown> = {}): Record<string, unknown> {
 		name: "Release notes",
 		description: "Drafts release notes.",
 		source: "https://github.com/openagentd/plugins.git",
-		path: "release-notes",
+		path: "plugins/release-notes",
 		rev: REV,
 		sha256: SHA,
 	};
@@ -53,7 +53,13 @@ describe("plugin entries", () => {
 				}),
 			),
 		).toEqual([]);
-		expect(pluginProblems(plugin({ path: undefined }))).toEqual([]);
+	});
+
+	test("an entry with no path has no folder in this repository", () => {
+		expect(pluginProblems(plugin({ path: undefined, source: undefined }))).toEqual([
+			"source must be https://github.com/openagentd/plugins.git: a listed plugin's code lives in this repository",
+			"path must be a folder under plugins/ (for example plugins/my-plugin), relative, at most 200",
+		]);
 	});
 
 	// The app's own cases (appv3/crates/api/src/marketplace/plugins.rs), each one dropped there.
@@ -94,6 +100,10 @@ describe("plugin entries", () => {
 		{ homepage: "https://u:p@example.com" },
 		{ source: "file:///tmp/plugins" },
 		{ source: undefined },
+		{ source: "https://github.com/someone/plugins.git" },
+		{ path: "release-notes" },
+		{ path: "openagentd/plugin" },
+		{ path: "plugins/../outside" },
 		{ path: "." },
 		{ path: "a/./b" },
 		{ path: "a/" },
@@ -117,16 +127,28 @@ describe("plugin entries", () => {
 		expect(pluginProblems([])).toEqual(["not an object"]);
 	});
 
+	test("a listed plugin's code lives in this repository, under plugins/", () => {
+		const elsewhere = "source must be https://github.com/openagentd/plugins.git: a listed plugin's code lives in this repository";
+		expect(pluginProblems(plugin({ source: "https://github.com/someone/plugins.git" }))).toEqual([elsewhere]);
+		expect(pluginProblems(plugin({ source: "https://github.com/openagentd/other.git" }))).toEqual([elsewhere]);
+		for (const path of ["release-notes", "openagentd/plugin", "plugins/../outside", "plugins/"]) {
+			expect(pluginProblems(plugin({ path }))).toEqual(["path must be a folder under plugins/ (for example plugins/my-plugin), relative, at most 200"]);
+		}
+		expect(pluginProblems(plugin({ path: "plugins/release-notes" }))).toEqual([]);
+	});
+
 	test("only OpenAgentd's own repositories may name OpenAgentd as the author", () => {
 		const theirs = "https://github.com/someone/plugins.git";
+		expect(pluginProblems(plugin({ author: "OpenAgentd", source: theirs }))).toEqual([
+			"author may name OpenAgentd only for a source under https://github.com/openagentd/",
+			"source must be https://github.com/openagentd/plugins.git: a listed plugin's code lives in this repository",
+		]);
+		expect(pluginProblems(plugin({ author: "Ada", source: theirs }))).toEqual([
+			"source must be https://github.com/openagentd/plugins.git: a listed plugin's code lives in this repository",
+		]);
 		for (const author of ["OpenAgentd", "openagentd", "Open Agentd", "OpenAgentd Team", "open-agentd"]) {
-			expect(pluginProblems(plugin({ author, source: theirs }))).toEqual([
-				"author may name OpenAgentd only for a source under https://github.com/openagentd/",
-			]);
 			expect(pluginProblems(plugin({ author }))).toEqual([]);
 		}
-		expect(pluginProblems(plugin({ author: "Ada", source: theirs }))).toEqual([]);
-		expect(pluginProblems(plugin({ author: "OpenAgentd", source: "https://github.com/openagentd-fan/x.git" })).length).toBe(1);
 	});
 
 	test("the homepage is the source repository or a page inside it", () => {

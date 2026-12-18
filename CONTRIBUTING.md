@@ -14,8 +14,8 @@ problems are reported privately: see [SECURITY.md](SECURITY.md).
 | Change | Files |
 |---|---|
 | Add a connector (a remote MCP server) | `marketplace/connectors/<id>.json` |
-| List your own plugin, hosted in your repository | `marketplace/plugins/<id>.json` |
-| Update your plugin to a new commit | `rev` and `sha256` in its entry |
+| List a plugin in this repository | `plugins/<id>/` and `marketplace/plugins/<id>.json` |
+| Update a plugin to a new commit | `rev` and `sha256` in its entry |
 | Fix or improve a first-party plugin | `plugins/<name>/` |
 | Fix the marketplace tool, the docs or CI | `marketplace/tool/`, `*.md`, `.github/` |
 
@@ -42,28 +42,32 @@ make marketplace-check    # every entry rule
 
 ## List your plugin
 
-Your plugin stays in your repository, under your license. The entry pins one
-commit of it, and the app installs exactly those files.
-To write one, start from [`templates/`](templates/) (TypeScript or Luau).
+A listed plugin's code lives in this repository, under `plugins/<id>/`. The
+marketplace installs only from here: an entry that names a third-party
+repository is refused. To write one, start from
+[`templates/`](templates/) (TypeScript or Luau).
 
-1. Push the plugin to a public `https` git repository, on its main branch, so
-   the commit stays fetchable.
-2. Check it and get its fingerprint at that commit:
+Send the work as two pull requests:
+
+1. Add the plugin under `plugins/<id>/`. CI runs the plugin's tests and the
+   checks that apply to it. A maintainer merges it.
+2. Add `marketplace/plugins/<id>.json` for the merged plugin. Its `source` is
+   `https://github.com/openagentd/plugins.git` and its `path` is
+   `plugins/<id>`. Get the fingerprint of the merged commit:
 
    ```bash
    agentd plugin check <folder>   # prints "sha256 (marketplace)"
    ```
 
-3. Add `marketplace/plugins/<id>.json`. The `id` must equal the `name` in your
-   `plugin.json`. `rev` is the full commit id, `sha256` the fingerprint, and
-   `min_app` is `4.0.0` or newer.
-4. Run `make marketplace-check` and `make marketplace-plugins`. The second
-   fetches your commit the way the app does, and compares the name and the
+   `rev` is the full commit id, `sha256` the fingerprint, and `min_app` is
+   `4.0.0` or newer.
+3. Run `make marketplace-check` and `make marketplace-plugins`. The second
+   fetches the commit the way the app does, and compares the name and the
    fingerprint.
 
 Give the plugin a name that says what it does, and that could not pass for
-another plugin's. Only OpenAgentd's own repositories may name OpenAgentd as
-the `author`; `make marketplace-check` refuses it for any other source.
+another plugin's. Only a plugin in this repository may name OpenAgentd as the
+`author`; `make marketplace-check` refuses it for any other source.
 
 ### What a listing must meet
 
@@ -92,8 +96,8 @@ the `author`; `make marketplace-check` refuses it for any other source.
   user knowing.
 - **Readable code at the pin.** The pinned commit holds the source a reviewer
   can read: no minified or obfuscated code, and no code fetched at run time.
-- **An owner and a licence.** The repository has a licence file, and someone
-  answers its issues.
+- **An owner and a licence.** This repository's licence covers the plugin, and
+  someone answers its issues.
 - **An honest name and description.** They say what the plugin does, and do
   not borrow another product's name.
 

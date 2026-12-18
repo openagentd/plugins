@@ -88,10 +88,10 @@ has the steps.
   An `author` that names OpenAgentd, however it is spelled, needs a `source`
   under `https://github.com/openagentd/`. A `homepage` is the `source`
   repository or a page inside it, so it shows the code the app installs.
-- `source`: the git URL, `https` with no user name or password, using only
-  `A–Z a–z 0–9 . _ ~ : / @ % + -`.
-- `path`: the plugin's folder in `source`, when it is not the root. Relative,
-  the same characters, with no empty, `.` or `..` parts.
+- `source`: `https://github.com/openagentd/plugins.git`. A listed plugin's
+  code lives in this repository; another repository is refused.
+- `path`: the plugin's folder under `plugins/`, such as
+  `plugins/secret-scrubber`. Relative, with no empty, `.` or `..` parts.
 - `rev`: the full commit id (40 or 64 lowercase hex). Pin a commit already on
   the source's main branch, so it stays fetchable.
 - `sha256`: the plugin's fingerprint (`agentd-plugin-tree-v1`) at that commit.

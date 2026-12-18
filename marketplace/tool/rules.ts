@@ -21,6 +21,9 @@ const HEADER = /^[A-Za-z0-9-]{1,64}$/;
 const ICON_PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,eE+-]{1,4096}$/;
 const VIEW_BOX = /^-?[0-9.]+ -?[0-9.]+ [0-9.]+ [0-9.]+$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
+// Every listed plugin's code lives in this repository, under plugins/.
+export const PLUGIN_SOURCE = "https://github.com/openagentd/plugins.git";
+export const PLUGIN_ROOT = "plugins/";
 // Characters a shell takes literally: all a plugin's source or path may hold.
 const LITERAL = /^[A-Za-z0-9._~:/@%+-]+$/;
 // A plugin's name goes into the chat message Add drafts, so it is plain words only.
@@ -117,19 +120,18 @@ export function pluginProblems(e: unknown): string[] {
 		p.push("homepage must be the source repository or a page inside it");
 	}
 	const src = e.source;
-	if (!(typeof src === "string" && src.startsWith("https://") && isHttps(src) && LITERAL.test(src))) {
-		p.push("source must be an https git URL with no user information, of A-Z a-z 0-9 . _ ~ : / @ % + - only");
+	if (src !== PLUGIN_SOURCE) {
+		p.push(`source must be ${PLUGIN_SOURCE}: a listed plugin's code lives in this repository`);
 	}
-	if ("path" in e) {
-		const path = e.path;
-		const ok =
-			typeof path === "string" &&
-			path.length <= 200 &&
-			LITERAL.test(path) &&
-			!path.startsWith("/") &&
-			path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
-		if (!ok) p.push("path must be a relative folder of A-Z a-z 0-9 . _ ~ : @ % + - and /, no empty, . or .. parts, at most 200");
-	}
+	const path = e.path;
+	const pathOk =
+		typeof path === "string" &&
+		path.startsWith(PLUGIN_ROOT) &&
+		path.length <= 200 &&
+		LITERAL.test(path) &&
+		!path.startsWith("/") &&
+		path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+	if (!pathOk) p.push(`path must be a folder under ${PLUGIN_ROOT} (for example plugins/my-plugin), relative, at most 200`);
 	if (!hex(e.rev, [40, 64])) p.push("rev must be a full commit id: 40 or 64 lowercase hex");
 	if (!hex(e.sha256, [64])) p.push("sha256 must be the plugin's fingerprint: 64 lowercase hex");
 	if ("min_app" in e && !(typeof e.min_app === "string" && VERSION.test(e.min_app))) p.push("min_app must be a version like 4.0.0");
