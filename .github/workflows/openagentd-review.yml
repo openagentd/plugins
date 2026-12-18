@@ -57,6 +57,11 @@ jobs:
           # pathspecs taken literally.
           export GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 \
             GIT_CONFIG_GLOBAL=/dev/null GIT_LITERAL_PATHSPECS=1
+          ID_RE='^[a-z][a-z0-9-]{0,39}$'
+          SOURCE_RE='^https://[A-Za-z0-9._~:%+-]+(/[A-Za-z0-9._~:/@%+-]*)?$'
+          REV_RE='^([0-9a-f]{40}|[0-9a-f]{64})$'
+          PATH_RE='^[A-Za-z0-9._~:@%+-]+(/[A-Za-z0-9._~:@%+-]+)*$'
+          DOTS_RE='(^|/)\.\.?(/|$)'
           skip() { echo "::notice::$1: $2; the review reads without its source."; }
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename' |
             grep -E '^marketplace/plugins/[a-z0-9-]+\.json$' | while read -r f; do
@@ -65,13 +70,13 @@ jobs:
             source="$(jq -r '.source // empty' <<<"$entry" 2>/dev/null)" || source=""
             rev="$(jq -r '.rev // empty' <<<"$entry" 2>/dev/null)" || rev=""
             path="$(jq -r '.path // empty' <<<"$entry" 2>/dev/null)" || path=""
-            grep -qxE '[a-z0-9-]+' <<<"$id" || { skip "$f" "no valid id"; continue; }
-            # The marketplace rules: https, a host with no user information,
-            # and only characters a shell takes literally.
-            grep -qxE 'https://[A-Za-z0-9._~:%+-]+(/[A-Za-z0-9._~:/@%+-]*)?' <<<"$source" || { skip "$id" "source is not a plain https URL"; continue; }
-            grep -qxE '[0-9a-f]{40}|[0-9a-f]{64}' <<<"$rev" || { skip "$id" "rev is not a commit hash"; continue; }
-            [ -z "$path" ] || { grep -qxE '[A-Za-z0-9._~:@%+-]+(/[A-Za-z0-9._~:@%+-]+)*' <<<"$path" &&
-              ! grep -qE '(^|/)\.\.?(/|$)' <<<"$path"; } || { skip "$id" "path is not a plain relative folder"; continue; }
+            # Whole-string checks (a value may hold newlines), with the
+            # marketplace rules: https, a host with no user information, and
+            # only characters a shell takes literally.
+            [[ $id =~ $ID_RE ]] || { skip "$f" "no valid id"; continue; }
+            [[ $source =~ $SOURCE_RE ]] || { skip "$id" "source is not a plain https URL"; continue; }
+            [[ $rev =~ $REV_RE ]] || { skip "$id" "rev is not a commit hash"; continue; }
+            [[ -z $path || ($path =~ $PATH_RE && ! $path =~ $DOTS_RE) ]] || { skip "$id" "path is not a plain relative folder"; continue; }
             [ ! -e "$WORK/$id" ] && [ ! -e "$OUT/$id" ] || { echo "::notice::$id: listed twice; fetched once."; continue; }
             # Links are checked out as plain files, and no hooks run.
             g=(git -C "$WORK/$id" -c core.symlinks=false -c core.hooksPath=/dev/null -c advice.detachedHead=false)
