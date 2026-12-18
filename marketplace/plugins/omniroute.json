@@ -1,0 +1,12 @@
+{
+  "id": "omniroute",
+  "name": "OmniRoute",
+  "description": "The OmniRoute gateway as an OpenAgentd provider: its model catalog with prices and context windows, each model on the wire format it speaks natively, plus web search, page extraction and your key's usage.",
+  "category": "models",
+  "author": "gameliee",
+  "homepage": "https://github.com/gameliee/omniroute-plugin",
+  "source": "https://github.com/gameliee/omniroute-plugin.git",
+  "rev": "dc1ee675dc91a77f6cdd500822fc65b9ca09cab6",
+  "sha256": "b7572772b950d62b7397537810a56a4824b4e254a89b15a7777d8bd0d0e3de69",
+  "min_app": "4.0.0"
+}
