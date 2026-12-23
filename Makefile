@@ -11,6 +11,7 @@ check:
 test: check
 	node --test "shared/*.test.mjs" "plugins/*/test/*.test.mjs"
 	cd plugins/media-generation && bun test
+	cd plugins/omniroute && bun test
 	cd plugins/secret-scrubber && bun test
 	cd marketplace && bun test
 

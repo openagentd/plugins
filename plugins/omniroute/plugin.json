@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "omniroute",
+  "version": "0.1.0",
+  "description": "The OmniRoute gateway as an OpenAgentd provider: its whole model catalog with prices and context windows, each model on the wire format it speaks natively, plus web search, page extraction and your key's usage. The gateway can run on a remote server or on this machine.",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/omniroute",
+  "author": { "name": "gameliee", "url": "https://github.com/gameliee" },
+  "license": "MIT",
+  "keywords": ["provider", "gateway", "models", "routing", "search"],
+  "extensions": {
+    "dev.openagentd": {
+      "api": 2,
+      "permissions": {
+        "net": true
+      },
+      "contributes": {
+        "settings": {
+          "type": "object",
+          "properties": {
+            "wire": {
+              "type": "string",
+              "title": "Wire format",
+              "description": "How models are talked to. 'auto' sends Claude-family models the Anthropic way and everything else the OpenAI way, which is what each speaks natively.",
+              "enum": ["auto", "anthropic", "openai"],
+              "default": "auto"
+            },
+            "wire_overrides": {
+              "type": "string",
+              "title": "Wire format overrides",
+              "description": "Per-model exceptions, comma-separated: <glob>=anthropic|openai. E.g. 'cc/opus*=openai, my-pool=anthropic'.",
+              "default": ""
+            },
+            "model_allow": {
+              "type": "string",
+              "title": "Only these models",
+              "description": "Comma-separated globs; leave empty for every model the key can reach. E.g. 'cc/*, codex/*, glm/*'.",
+              "default": ""
+            },
+            "model_deny": {
+              "type": "string",
+              "title": "Never these models",
+              "description": "Comma-separated globs, checked first. E.g. '*-low, claude-3-omniroute-no-thinking/*'.",
+              "default": ""
+            },
+            "catalog_prefix": {
+              "type": "string",
+              "title": "Model id form",
+              "description": "'alias' lists each model once under its short prefix (cc/…); 'canonical' once under its full provider id (claude/…); 'dual' is OmniRoute's default and lists both, doubling the list.",
+              "enum": ["alias", "canonical", "dual"],
+              "default": "alias"
+            },
+            "catalog_kind": {
+              "type": "string",
+              "title": "Catalog surface",
+              "description": "Which kind of model to list. Chat models are what an agent runs on.",
+              "enum": ["chat", "audio", "embedding", "image", "moderation", "music", "rerank", "video", "all"],
+              "default": "chat"
+            },
+            "catalog_capabilities": {
+              "type": "string",
+              "title": "Required capabilities",
+              "description": "Comma-separated; a model must have all of them. One of: attachment, reasoning, structured_output, temperature, thinking, tool_calling, vision.",
+              "default": ""
+            },
+            "catalog_min_context": {
+              "type": "string",
+              "title": "Smallest context window",
+              "description": "Tokens; leave empty for no minimum. E.g. '200000'.",
+              "default": ""
+            },
+            "catalog_refresh_hours": {
+              "type": "string",
+              "title": "Refresh the catalog every (hours)",
+              "description": "New models appear by themselves this often. '0' refreshes only when you ask.",
+              "default": "12"
+            },
+            "request_headers": {
+              "type": "string",
+              "title": "Extra request headers",
+              "description": "Advanced, comma-separated 'Name: value'. E.g. 'x-omniroute-connection: <id>' to pin one account, or 'x-omniroute-no-log: true'.",
+              "default": ""
+            },
+            "request_timeout_seconds": {
+              "type": "string",
+              "title": "Request timeout (seconds)",
+              "description": "Advanced. How long one model call may take before it is given up on.",
+              "default": "600"
+            }
+          }
+        }
+      }
+    }
+  }
+}

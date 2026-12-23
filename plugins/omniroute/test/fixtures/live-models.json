@@ -1,0 +1,259 @@
+{
+ "object": "list",
+ "data": [
+  {
+   "id": "cc/claude-mythos-5-2",
+   "object": "model",
+   "created": 1797423135,
+   "owned_by": "claude",
+   "permission": [],
+   "root": "claude-mythos-5-2",
+   "parent": null,
+   "context_length": 1000000,
+   "max_output_tokens": 128000,
+   "name": "Claude Mythos 5.2",
+   "pricing": {
+    "prompt": "0.000008",
+    "completion": "0.00004",
+    "input_cache_read": "0.0000002",
+    "input_cache_write": "0.00001",
+    "input": 8,
+    "output": 40,
+    "cached": 0.2,
+    "cache_creation": 10
+   },
+   "capabilities": {
+    "tool_calling": true,
+    "reasoning": true,
+    "audio_input": false,
+    "video_input": false,
+    "file_input": true
+   },
+   "input_modalities": [
+    "text",
+    "pdf"
+   ],
+   "output_modalities": [
+    "text"
+   ],
+   "max_input_tokens": 1000000
+  },
+  {
+   "id": "cc/claude-fable-5-2",
+   "object": "model",
+   "created": 1797423135,
+   "owned_by": "claude",
+   "permission": [],
+   "root": "claude-fable-5-2",
+   "parent": null,
+   "context_length": 1000000,
+   "max_output_tokens": 128000,
+   "capabilities": {
+    "effort_tiers": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "vision": true,
+    "tool_calling": true,
+    "reasoning": true,
+    "thinking": true,
+    "supportsThinking": true,
+    "attachment": true,
+    "structured_output": true,
+    "temperature": false,
+    "audio_input": false,
+    "video_input": false,
+    "file_input": true
+   },
+   "pricing": {
+    "prompt": "0.000008",
+    "completion": "0.00004",
+    "input_cache_read": "0.0000002",
+    "input_cache_write": "0.00001",
+    "input": 8,
+    "output": 40,
+    "cached": 0.2,
+    "cache_creation": 10,
+    "reasoning": 40
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "pdf"
+   ],
+   "output_modalities": [
+    "text"
+   ],
+   "max_input_tokens": 1000000,
+   "family": "claude-fable",
+   "knowledge_cutoff": "2026-06",
+   "release_date": "2026-11-09",
+   "last_updated": "2026-11-09",
+   "open_weights": false,
+   "name": "cc/Claude Fable 5.2"
+  },
+  {
+   "id": "no-think/cc/claude-haiku-5-5",
+   "object": "model",
+   "created": 1797423135,
+   "owned_by": "claude",
+   "permission": [],
+   "root": "no-think/claude-haiku-5-5",
+   "parent": null,
+   "context_length": 1000000,
+   "max_output_tokens": 128000,
+   "capabilities": {
+    "effort_tiers": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "vision": true,
+    "tool_calling": true,
+    "reasoning": true,
+    "thinking": true,
+    "supportsThinking": true,
+    "attachment": true,
+    "structured_output": true,
+    "temperature": false,
+    "audio_input": false,
+    "video_input": false,
+    "file_input": true
+   },
+   "pricing": {
+    "prompt": "0.0000001",
+    "completion": "0.0000005",
+    "input_cache_read": "0.00000001",
+    "input_cache_write": "0.000000125",
+    "input": 0.1,
+    "output": 0.5,
+    "cached": 0.01,
+    "cache_creation": 0.125,
+    "reasoning": 0.5,
+    "long_context": {
+     "threshold": 100000,
+     "input": 0.5,
+     "output": 2.5,
+     "cached": 0.05,
+     "reasoning": 2.5,
+     "cache_creation": 0.625
+    }
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "pdf"
+   ],
+   "output_modalities": [
+    "text"
+   ],
+   "max_input_tokens": 1000000,
+   "family": "claude-haiku",
+   "knowledge_cutoff": "2026-06",
+   "release_date": "2026-10-07",
+   "last_updated": "2026-10-07",
+   "open_weights": false,
+   "name": "no-think/Claude Haiku 5.5"
+  },
+  {
+   "id": "gemini/gemini-flash-lite-latest",
+   "object": "model",
+   "created": 1797423135,
+   "owned_by": "gemini",
+   "permission": [],
+   "root": "gemini-flash-lite-latest",
+   "parent": null,
+   "context_length": 1048576,
+   "max_output_tokens": 65536,
+   "name": "Gemini Flash-Lite Latest",
+   "pricing": {
+    "prompt": "0.0000003",
+    "completion": "0.0000025",
+    "input_cache_read": "0.00000003",
+    "input": 0.3,
+    "output": 2.5,
+    "cached": 0.03
+   },
+   "capabilities": {
+    "vision": true,
+    "tool_calling": true,
+    "reasoning": true,
+    "thinking": true,
+    "supportsThinking": true,
+    "effort_tiers": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "attachment": true,
+    "structured_output": true,
+    "temperature": true,
+    "audio_input": true,
+    "video_input": true,
+    "file_input": true
+   },
+   "input_modalities": [
+    "text",
+    "image",
+    "video",
+    "audio",
+    "pdf"
+   ],
+   "output_modalities": [
+    "text"
+   ],
+   "max_input_tokens": 1048576,
+   "family": "gemini-flash-lite",
+   "knowledge_cutoff": "2026-03",
+   "release_date": "2026-07-21",
+   "last_updated": "2026-07-21",
+   "open_weights": false
+  },
+  {
+   "id": "openrouter/openai/text-embedding-3-small",
+   "object": "model",
+   "created": 1797423135,
+   "owned_by": "openrouter",
+   "root": "openai/text-embedding-3-small",
+   "type": "embedding",
+   "dimensions": 1536,
+   "name": "Text Embedding 3 Small (OpenRouter)",
+   "api_format": "embeddings",
+   "supported_endpoints": [
+    "embeddings"
+   ],
+   "custom": true,
+   "capabilities": {
+    "vision": false,
+    "tool_calling": false,
+    "reasoning": false,
+    "thinking": false,
+    "supportsThinking": false,
+    "attachment": false,
+    "temperature": false,
+    "audio_input": false,
+    "video_input": false,
+    "file_input": false
+   },
+   "input_modalities": [
+    "text"
+   ],
+   "output_modalities": [
+    "text"
+   ],
+   "max_input_tokens": 8192,
+   "family": "text-embedding",
+   "release_date": "2024-01-25",
+   "last_updated": "2024-01-25",
+   "open_weights": false
+  }
+ ]
+}
