@@ -1,0 +1,13 @@
+{
+  "id": "omniroute",
+  "name": "OmniRoute community",
+  "description": "The OmniRoute gateway as an OpenAgentd provider: its model catalog with prices and context windows, each model on the wire format it speaks natively, plus web search, page extraction and your key's usage. The gateway can be remote or on this machine.",
+  "category": "models",
+  "author": "gameliee",
+  "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/omniroute",
+  "source": "https://github.com/openagentd/plugins.git",
+  "path": "plugins/omniroute",
+  "rev": "714687e74a8dbec4af5dfac919fa9d395497bb4f",
+  "sha256": "afceff0cf157b6c69ed4034c5b028a3a73058ae878d274e6b2fc72699a4cc49a",
+  "min_app": "4.6.0"
+}
