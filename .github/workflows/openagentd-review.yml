@@ -6,10 +6,6 @@ name: openagentd-review
 # the base branch's files, which the action fetches itself; it can only read
 # them, and it runs no code from the pull request.
 #
-# For each plugin entry the pull request adds or changes, the step before the
-# review fetches the plugin's source at its pinned rev, as files only, so the
-# reviewer can read the plugin's code. Nothing from it runs.
-#
 # pull_request_target runs this file from main, with secrets, for pull
 # requests from forks too. That is safe only while this job never checks out
 # or runs the pull request's code: never add a checkout step here. Only people
@@ -39,64 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      # A slow or broken fetch must not stop the review: it then reads
-      # without the sources that were not fetched in time.
-      - name: Fetch the plugins the pull request lists
-        timeout-minutes: 5
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          OUT: ${{ runner.temp }}/plugin-sources
-          WORK: ${{ runner.temp }}/plugin-work
-        run: |
-          mkdir -p "$OUT" "$WORK"
-          # https only, no prompt, no system or user git config (so no filters),
-          # pathspecs taken literally.
-          export GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 \
-            GIT_CONFIG_GLOBAL=/dev/null GIT_LITERAL_PATHSPECS=1
-          ID_RE='^[a-z][a-z0-9-]{0,39}$'
-          SOURCE_RE='^https://[A-Za-z0-9._~:%+-]+(/[A-Za-z0-9._~:/@%+-]*)?$'
-          REV_RE='^([0-9a-f]{40}|[0-9a-f]{64})$'
-          PATH_RE='^[A-Za-z0-9._~:@%+-]+(/[A-Za-z0-9._~:@%+-]+)*$'
-          DOTS_RE='(^|/)\.\.?(/|$)'
-          skip() { echo "::notice::$1: $2; the review reads without its source."; }
-          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename' |
-            grep -E '^marketplace/plugins/[a-z0-9-]+\.json$' | while read -r f; do
-            entry="$(gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/$f?ref=$HEAD_SHA")" || { skip "$f" "cannot read it"; continue; }
-            id="$(jq -r '.id // empty' <<<"$entry" 2>/dev/null)" || id=""
-            source="$(jq -r '.source // empty' <<<"$entry" 2>/dev/null)" || source=""
-            rev="$(jq -r '.rev // empty' <<<"$entry" 2>/dev/null)" || rev=""
-            path="$(jq -r '.path // empty' <<<"$entry" 2>/dev/null)" || path=""
-            # Whole-string checks (a value may hold newlines), with the
-            # marketplace rules: https, a host with no user information, and
-            # only characters a shell takes literally.
-            [[ $id =~ $ID_RE ]] || { skip "$f" "no valid id"; continue; }
-            [[ $source =~ $SOURCE_RE ]] || { skip "$id" "source is not a plain https URL"; continue; }
-            [[ $rev =~ $REV_RE ]] || { skip "$id" "rev is not a commit hash"; continue; }
-            [[ -z $path || ($path =~ $PATH_RE && ! $path =~ $DOTS_RE) ]] || { skip "$id" "path is not a plain relative folder"; continue; }
-            [ ! -e "$WORK/$id" ] && [ ! -e "$OUT/$id" ] || { echo "::notice::$id: listed twice; fetched once."; continue; }
-            # Links are checked out as plain files, and no hooks run.
-            g=(git -C "$WORK/$id" -c core.symlinks=false -c core.hooksPath=/dev/null -c advice.detachedHead=false)
-            format=sha1; [ "${#rev}" = 64 ] && format=sha256
-            if ! { git init -q --object-format="$format" "$WORK/$id" &&
-              timeout 120 "${g[@]}" fetch -q --depth 1 --no-tags -- "$source" "$rev" &&
-              [ "$("${g[@]}" rev-parse FETCH_HEAD)" = "$rev" ]; }; then
-              skip "$id" "cannot fetch $source at $rev"; continue
-            fi
-            # Measure the plugin's folder from the tree before writing any file.
-            read -r files bytes < <("${g[@]}" ls-tree -r -l FETCH_HEAD -- "${path:-.}" |
-              awk '{ n++; if ($4 != "-") s += $4 } END { print n + 0, s + 0 }')
-            [ "$files" -gt 0 ] || { skip "$id" "path ${path:-.} is not in the source"; continue; }
-            [ "$files" -le 3000 ] || { skip "$id" "source has over 3000 files"; continue; }
-            [ "$bytes" -le 20971520 ] || { skip "$id" "source is over 20 MB"; continue; }
-            "${g[@]}" checkout -q FETCH_HEAD -- "${path:-.}" || { skip "$id" "cannot check out ${path:-.}"; continue; }
-            rm -rf "$WORK/$id/.git"
-            mv "$WORK/$id/$path" "$OUT/$id"
-            echo "Fetched $id at $rev${path:+ ($path)}: $files files."
-          done
       - uses: openagentd/review-action@bd27d3c45b2e4ca526ce7b8821f93abbd0328003 # v1.7.2
         with:
           model: ${{ secrets.REVIEW_MODEL }}
@@ -106,16 +44,13 @@ jobs:
           force: true
           settle-seconds: 0
           show-model: false
-          # Reading a plugin's source takes longer than the 10-minute default.
+          # Reading the repository's files can take longer than the 10-minute default.
           timeout: 15m
-          extra-dir: ${{ runner.temp }}/plugin-sources
           instructions: >-
-            `.pr-extra/<id>/` holds the plugin each entry this pull request
-            adds or changes installs: the entry's `path` folder, or the whole
-            repository, at the pinned `rev` from its `source`. Links appear as
-            plain files holding their target. A missing folder means it could
-            not be fetched, and the run's log says why. Read the plugin's code and check that it does
-            what the entry and the pull request say. Report anything unsafe or
+            A plugin's code lives in `plugins/<id>/`, and its marketplace entry
+            in `marketplace/plugins/<id>.json`. When the pull request adds or
+            changes either, read the plugin's code and check that it does what
+            the entry and the pull request say. Report anything unsafe or
             undisclosed: network calls to hosts it does not name, reading
             credentials or files it does not need, running commands, obfuscated
             or minified code. The marketplace CI checks `sha256`, the manifest
