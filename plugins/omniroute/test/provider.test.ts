@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 
 type Call = { url: string; method?: string; headers: Record<string, string>; json?: any; timeout?: number }
 type Reply = { status?: number; body?: unknown; text?: string; headers?: [string, string][] }
@@ -11,6 +12,12 @@ let currentSettings: Record<string, unknown> = {}
 let files: Record<string, string> = {}
 
 const bundleStore = { get: (name: string, dflt = '') => saved[name] ?? dflt }
+const sha256Hex = (data: string) => createHash('sha256').update(data).digest('hex')
+const cachePath = '/tmp/omniroute-data/catalog.json'
+function seedCache(models: object[], fetched_at = 1) {
+  const config_key = sha256Hex(JSON.stringify(['http://localhost:20128', 'prefix=alias&kind=chat', [], []]))
+  files[cachePath] = JSON.stringify({ fetched_at, config_key, models })
+}
 
 class HttpError extends Error {
   kind = 'http'
@@ -28,6 +35,7 @@ class HttpError extends Error {
 mock.module('openagentd', () => ({
   bundle: { name: 'omniroute', root: '/tmp/omniroute', dataDir: '/tmp/omniroute-data' },
   credentialStore: () => ({ get: bundleStore.get }),
+  crypto: { sha256Hex },
   defineTool: (tool: unknown) => tool,
   fetch: async (url: string, init: { method?: string; headers?: Record<string, string>; json?: unknown; timeout?: number } = {}) => {
     calls.push({ url, method: init.method, headers: init.headers ?? {}, json: init.json, timeout: init.timeout })
@@ -113,8 +121,10 @@ describe('discoverModels and getUsage', () => {
 })
 
 describe('build', () => {
-  test('Claude-family ids use the Anthropic base with the key and normalized URL', () => {
-    const inst = mod.default.provider.build(ctx('http://localhost:20128/v1/', 'k'))
+  test('Claude-family ids use the Anthropic base with the key and normalized URL', async () => {
+    seedCache([{ id: 'cc/claude-sonnet' }])
+    const p = await fresh('build-claude')
+    const inst = p.default.provider.build(ctx('http://localhost:20128/v1/', 'k'))
     expect(inst.base).toBe('anthropic')
     expect(inst.options).toEqual({ apiKey: 'k', baseUrl: 'http://localhost:20128', useApiKeyHeader: true, headers: {}, timeoutMs: 600000 })
     expect(inst.costModelId).toBe('anthropic:claude-sonnet')
@@ -236,6 +246,67 @@ describe('a remote gateway', () => {
 })
 
 describe('catalog tools and refresh', () => {
+  test('ignores old gateway metadata even when refresh fails', async () => {
+    const p = await fresh('gateway-changed')
+    const models = toolOf(p, 'omniroute_models')
+    const id = 'shared'
+    replies = [{ body: { data: [{ id, owned_by: 'claude' }] } }]
+    expect(await models.run({})).toContain(id)
+    expect(p.default.provider.build(ctx(undefined, undefined, id))).toMatchObject({ base: 'anthropic', costModelId: `anthropic:${id}` })
+
+    const remote = 'https://gateway.example.com'
+    saved.OMNIROUTE_BASE_URL = remote
+    const build = () => p.default.provider.build(ctx(remote, undefined, id))
+    expect(build().base).toBe('http')
+    expect(build().costModelId).toBe(`omniroute:${id}`)
+    replies = [{ status: 503 }, { status: 503 }, { body: { data: [{ id: 'custom/new' }] } }]
+    expect(await models.run({})).toStartWith('Error:')
+    expect(await toolOf(p, 'omniroute_sync_registry').run({})).toStartWith('Error:')
+    expect(build().base).toBe('http')
+    const restarted = await fresh('gateway-changed-restart')
+    expect(restarted.default.provider.modelRegistryAliases?.[`omniroute:${id}`]).toBeUndefined()
+    expect(await toolOf(restarted, 'omniroute_models').run({})).toContain('custom/new')
+    expect(calls.slice(1).map((call) => new URL(call.url).origin)).toEqual([remote, remote, remote])
+  })
+
+  test.each([
+    ['model_allow', 'new/*'], ['model_deny', 'old/*'], ['catalog_kind', 'all'],
+    ['catalog_capabilities', 'vision'], ['catalog_min_context', '8192'], ['catalog_prefix', 'canonical'],
+  ])('refetches after %s changes even with periodic refresh off', async (setting, value) => {
+    currentSettings = { catalog_refresh_hours: '0' }
+    const p = await fresh(`scope-${setting}`)
+    const models = toolOf(p, 'omniroute_models')
+    replies = [{ body: { data: [{ id: 'old/model' }] } }, { body: { data: [{ id: 'new/model' }] } }]
+    expect(await models.run({})).toContain('old/model')
+    currentSettings = { ...currentSettings, [setting]: value }
+    expect(await models.run({})).toContain('new/model')
+    expect(calls).toHaveLength(2)
+  })
+
+  test('ignores a legacy cache with no gateway or scope fingerprint', async () => {
+    files[cachePath] = JSON.stringify({ fetched_at: Math.floor(Date.now() / 1000), prefix: 'alias', models: [{ id: 'unknown/model' }] })
+    const p = await fresh('legacy-cache')
+    replies = [{ body: { data: [{ id: 'current/model' }] } }]
+    expect(await toolOf(p, 'omniroute_models').run({})).toContain('current/model')
+    expect(calls).toHaveLength(1)
+  })
+
+  test('the new gateway refreshes while an old background refresh is pending', async () => {
+    let release!: (r: Reply) => void
+    replies = [() => new Promise<Reply>((r) => (release = r)), { body: { data: [{ id: 'new/model' }] } }]
+    const p = await fresh('refresh-race')
+    p.default.hooks['turn.context']()
+    saved.OMNIROUTE_BASE_URL = 'https://gateway.example.com'
+    p.default.hooks['turn.context']()
+    expect(calls).toHaveLength(2)
+    await new Promise((r) => setTimeout(r, 0))
+    release({ body: { data: [{ id: 'old/model' }] } })
+    await new Promise((r) => setTimeout(r, 0))
+    const restarted = await fresh('refresh-race-restart')
+    expect(await toolOf(restarted, 'omniroute_models').run({})).toContain('new/model')
+    expect(calls).toHaveLength(2)
+  })
+
   test('models lists the fetched catalog and caches it', async () => {
     replies = [{ body: { data: [{ id: 'cc/claude-sonnet', owned_by: 'claude', pricing: { input: 3, output: 15 }, context_length: 200000 }] } }]
     const out = await toolOf(mod, 'omniroute_models').run({ refresh: true })
@@ -248,7 +319,7 @@ describe('catalog tools and refresh', () => {
   })
 
   test('query filters narrow the models through the gateway', async () => {
-    files['/tmp/omniroute-data/catalog.json'] = JSON.stringify({ fetched_at: 1, prefix: 'alias', models: [{ id: 'cc/claude-sonnet' }, { id: 'glm/glm-5.2' }] })
+    seedCache([{ id: 'cc/claude-sonnet' }, { id: 'glm/glm-5.2' }])
     replies = [{ body: { data: [{ id: 'cc/claude-sonnet' }] } }]
     const p = await fresh('filters')
     const out = await toolOf(p, 'omniroute_models').run({ capability: ['vision'], min_context: 200000 })
@@ -258,7 +329,7 @@ describe('catalog tools and refresh', () => {
   })
 
   test('sync_registry returns overlay YAML and probes context windows only when asked', async () => {
-    files['/tmp/omniroute-data/catalog.json'] = JSON.stringify({ fetched_at: 1, prefix: 'alias', models: [{ id: 'auto', owned_by: 'combo', pricing: { input: 1, output: 2 } }] })
+    seedCache([{ id: 'auto', owned_by: 'combo', pricing: { input: 1, output: 2 } }])
     const p = await fresh('sync')
     const out = await toolOf(p, 'omniroute_sync_registry').run({})
     expect(out).toContain('"omniroute:auto":')
@@ -271,13 +342,13 @@ describe('catalog tools and refresh', () => {
   })
 
   test('the turn.context hook does nothing while the cache is fresh and refreshes when stale', async () => {
-    files['/tmp/omniroute-data/catalog.json'] = JSON.stringify({ fetched_at: Math.floor(Date.now() / 1000), prefix: 'alias', models: [{ id: 'cc/claude-sonnet' }] })
+    seedCache([{ id: 'cc/claude-sonnet' }], Math.floor(Date.now() / 1000))
     const freshMod = await fresh('hook-fresh')
     expect(freshMod.default.hooks['turn.context']()).toBeNull()
     await new Promise((r) => setTimeout(r, 10))
     expect(calls).toHaveLength(0)
 
-    files['/tmp/omniroute-data/catalog.json'] = JSON.stringify({ fetched_at: 1, prefix: 'alias', models: [{ id: 'cc/claude-sonnet' }] })
+    seedCache([{ id: 'cc/claude-sonnet' }])
     const staleMod = await fresh('hook-stale')
     replies = [{ body: { data: [{ id: 'cc/claude-sonnet' }, { id: 'glm/glm-5.2' }] } }]
     expect(staleMod.default.hooks['turn.context']()).toBeNull()
@@ -287,7 +358,7 @@ describe('catalog tools and refresh', () => {
   })
 
   test('the background refresh guard stops a second overlapping request', async () => {
-    files['/tmp/omniroute-data/catalog.json'] = JSON.stringify({ fetched_at: 1, prefix: 'alias', models: [{ id: 'cc/claude-sonnet' }] })
+    seedCache([{ id: 'cc/claude-sonnet' }])
     let release!: (r: Reply) => void
     replies = [() => new Promise<Reply>((r) => (release = r))]
     const p = await fresh('hook-guard')

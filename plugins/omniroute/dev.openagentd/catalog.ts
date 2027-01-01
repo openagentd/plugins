@@ -1,6 +1,6 @@
 export interface Pricing { prompt?: string; completion?: string; input_cache_read?: string; input_cache_write?: string; input?: number; output?: number; cached?: number; cache_creation?: number; reasoning?: number; }
 export interface ModelEntry { id: string; owned_by?: string; name?: string; type?: string; pricing?: Pricing; parent?: string; context_length?: number; }
-export interface CachedCatalog { fetched_at: number; prefix: string; models: ModelEntry[]; }
+export interface CachedCatalog { fetched_at: number; config_key: string; models: ModelEntry[]; }
 export interface PerMillion { input?: number; output?: number; cache_read?: number; cache_write?: number; }
 export interface Scope { allow?: string[]; deny?: string[]; kind?: string; capabilities?: string[]; minContext?: number; prefix?: string; }
 export const CAPABILITIES = ["attachment", "reasoning", "structured_output", "temperature", "thinking", "tool_calling", "vision"];
@@ -66,7 +66,7 @@ export function bucketContexts(passed: { threshold: number; ids: Iterable<string
   }
   return out;
 }
-export const cacheOf = (models: ModelEntry[], prefix: string, now: number): CachedCatalog => ({ fetched_at: Math.floor(now / 1000), prefix, models });
+export const cacheOf = (models: ModelEntry[], configKey: string, now: number): CachedCatalog => ({ fetched_at: Math.floor(now / 1000), config_key: configKey, models });
 export function isStale(cache: CachedCatalog | null, hours: number, now: number): boolean {
   if (!cache) return true;
   return Number.isFinite(hours) && hours > 0 ? Math.floor(now / 1000) - cache.fetched_at > hours * 3600 : false;
@@ -75,8 +75,8 @@ export function parseCache(text: string | null): CachedCatalog | null {
   if (!text) return null;
   try {
     const v = JSON.parse(text), models = parseCatalog(v?.models);
-    if (!models.length) return null;
+    if (!models.length || typeof v?.config_key !== "string" || !v.config_key) return null;
     const at = Number(v?.fetched_at);
-    return { fetched_at: Number.isFinite(at) ? at : 0, prefix: typeof v?.prefix === "string" ? v.prefix : "alias", models };
+    return { fetched_at: Number.isFinite(at) ? at : 0, config_key: v.config_key, models };
   } catch { return null; }
 }

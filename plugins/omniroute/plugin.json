@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "omniroute",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The OmniRoute gateway as an OpenAgentd provider: its whole model catalog with prices and context windows, each model on the wire format it speaks natively, plus web search, page extraction and your key's usage. The gateway can run on a remote server or on this machine.",
   "homepage": "https://github.com/openagentd/plugins/tree/main/plugins/omniroute",
   "author": { "name": "gameliee", "url": "https://github.com/gameliee" },

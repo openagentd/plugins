@@ -1,7 +1,7 @@
-import { bundle, credentialStore, defineTool, fetch, fs, HttpError, log, settings, ValueError, type Plugin } from "openagentd";
+import { bundle, credentialStore, crypto, defineTool, fetch, fs, HttpError, log, settings, ValueError, type Plugin } from "openagentd";
 import { bucketContexts, cacheOf, catalogQuery, CAPABILITIES, CONTEXT_PROBES, isStale, KINDS, type CachedCatalog, type ModelEntry, type Scope, normalizeBaseUrl, parseCache, parseCatalog, perMillion, scopeModels, splitList } from "./catalog.ts";
 import { buildRequest, mapError, newToolCallState, parseResponse, parseStreamEvent, type HttpErrorInfo, type ModelCall } from "./openai.ts";
-import { overlayEntries, overlayYaml, registryAliases, registryTarget, unmappedModels } from "./registry.ts";
+import { overlayEntries, overlayYaml, registryTarget, unmappedModels } from "./registry.ts";
 import { parseUsage, usageRefusal } from "./usage.ts";
 import { parseOverrides, wireFor, type Wire } from "./wire.ts";
 
@@ -39,11 +39,15 @@ function writeCache(cache: CachedCatalog): void {
   const path = cachePath(); if (!path) return;
   try { fs.writeText(path, JSON.stringify(cache)); } catch (e) { log.warn(`omniroute: could not save the catalog cache (${(e as Error)?.message ?? e})`); }
 }
-let catalogCache: CachedCatalog | null = readCache(), refreshing = false;
-const cachedModels = (): ModelEntry[] => catalogCache?.models ?? [];
-interface Call { path: string; method?: string; json?: unknown; timeout?: number; allowRefusal?: boolean; credentials?: CredStore; }
-async function gateway({ path, method = "GET", json, timeout = 60_000, allowRefusal = false, credentials }: Call): Promise<any> {
-  const store = credentials ?? ownStore(), base = baseUrlOf(store), key = apiKeyOf(store);
+let catalogCache: CachedCatalog | null = readCache();
+const refreshing = new Set<string>();
+// Store only the fingerprint, not the gateway URL or raw settings.
+const catalogKey = (base: string, scope: Scope): string => crypto.sha256Hex(JSON.stringify([base, catalogQuery(scope), scope.allow, scope.deny]));
+const matchingCache = (key: string): CachedCatalog | null => catalogCache?.config_key === key ? catalogCache : null;
+const savedCatalogKey = (s: Settings): string => catalogKey(baseUrlOf(ownStore()), scopeOf(s));
+interface Call { path: string; method?: string; json?: unknown; timeout?: number; allowRefusal?: boolean; credentials?: CredStore; base?: string; }
+async function gateway({ path, method = "GET", json, timeout = 60_000, allowRefusal = false, credentials = ownStore(), base = baseUrlOf(credentials) }: Call): Promise<any> {
+  const key = apiKeyOf(credentials);
   const res = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${key}`, Accept: "application/json" }, ...(json === undefined ? {} : { json }), timeout });
   const text = await res.text(); let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { body = null; }
@@ -55,18 +59,22 @@ async function gateway({ path, method = "GET", json, timeout = 60_000, allowRefu
   return body;
 }
 const callError = (e: unknown): string => `Error: ${(e as Error)?.message ?? String(e)}`;
-async function fetchCatalog(s: Settings, credentials?: CredStore): Promise<ModelEntry[]> {
-  const scope = scopeOf(s), query = catalogQuery(scope), body = await gateway({ path: `/v1/models${query ? `?${query}` : ""}`, credentials });
-  return scopeModels(parseCatalog(body), scope);
+async function refreshCatalog(s: Settings, credentials = ownStore()): Promise<ModelEntry[]> {
+  const base = baseUrlOf(credentials), scope = scopeOf(s), key = catalogKey(base, scope);
+  const body = await gateway({ path: `/v1/models?${catalogQuery(scope)}`, credentials, base });
+  const models = scopeModels(parseCatalog(body), scope);
+  // A discovery preview or an older in-flight request can return its own results,
+  // but must not replace the catalogue for the saved configuration.
+  if (key === savedCatalogKey(settings())) {
+    catalogCache = cacheOf(models, key, Date.now());
+    writeCache(catalogCache);
+  }
+  return models;
 }
-async function refreshCatalog(s: Settings, credentials?: CredStore): Promise<ModelEntry[]> {
-  const models = await fetchCatalog(s, credentials);
-  catalogCache = cacheOf(models, str(s, "catalog_prefix", "alias"), Date.now());
-  writeCache(catalogCache); return models;
-}
-function refreshInBackground(s: Settings): void {
-  if (refreshing) return; refreshing = true;
-  refreshCatalog(s).then((m) => log.debug(`omniroute: catalog refreshed, ${m.length} models`)).catch((e) => log.debug(`omniroute: background catalog refresh failed (${(e as Error)?.message ?? e})`)).then(() => { refreshing = false; });
+function refreshInBackground(s: Settings, key: string): void {
+  if (refreshing.has(key)) return;
+  refreshing.add(key);
+  refreshCatalog(s).then((m) => log.debug(`omniroute: catalog refreshed, ${m.length} models`)).catch((e) => log.debug(`omniroute: background catalog refresh failed (${(e as Error)?.message ?? e})`)).finally(() => { refreshing.delete(key); });
 }
 async function probeContexts(ids: string[], s: Settings): Promise<Record<string, number>> {
   const wanted = new Set(ids), kind = scopeOf(s).kind, passed: { threshold: number; ids: string[] }[] = [];
@@ -77,18 +85,16 @@ async function probeContexts(ids: string[], s: Settings): Promise<Record<string,
   }
   return bucketContexts(passed);
 }
-const MODEL_REGISTRY_ALIASES = registryAliases(cachedModels());
-const wireOf = (model: string, s: Settings): Wire => wireFor(model, { mode: str(s, "wire", "auto"), overrides: parseOverrides(splitList(s.wire_overrides)), catalog: cachedModels() });
-const costModelOf = (model: string): string => { const entry = cachedModels().find((m) => m.id === model); return (entry && registryTarget(entry)) || `${PROVIDER_ID}:${model}`; };
+const wireOf = (model: string, s: Settings, catalog: ModelEntry[]): Wire => wireFor(model, { mode: str(s, "wire", "auto"), overrides: parseOverrides(splitList(s.wire_overrides)), catalog });
 const provider = {
   id: PROVIDER_ID, label: LABEL, description: "An OmniRoute gateway, remote or on this machine: one endpoint in front of your providers, with its own routing, fallback and combos.", kind: "api_key" as const, docsUrl: "https://github.com/cheaper-inference/OmniRoute",
   credentials: [{ name: BASE_URL_FIELD, label: "Gateway URL", secret: false, required: true, placeholder: "https://gateway.example.com or http://localhost:20128" }, { name: API_KEY_FIELD, label: "API key", secret: true, required: true, placeholder: "An OmniRoute key, from its dashboard under API Keys" }],
-  modelRegistryAliases: MODEL_REGISTRY_ALIASES,
   isConfigured(credentials: any) { return !!credentials.get(BASE_URL_FIELD, "").trim() && !!credentials.get(API_KEY_FIELD, "").trim(); },
   build(ctx: any) {
     const s = settings(), base = baseUrlOf(ctx.credentials), apiKey = apiKeyOf(ctx.credentials), headers = extraHeaders(s), timeoutMs = int(s, "request_timeout_seconds", 600) * 1000, model = ctx.model;
-    const costModelId = costModelOf(model);
-    if (wireOf(model, s) === "anthropic") return { base: "anthropic" as const, options: { apiKey, baseUrl: base, useApiKeyHeader: true, headers, timeoutMs }, costModelId };
+    const catalog = matchingCache(catalogKey(base, scopeOf(s)))?.models ?? [], entry = catalog.find((m) => m.id === model);
+    const costModelId = (entry && registryTarget(entry)) || `${PROVIDER_ID}:${model}`;
+    if (wireOf(model, s, catalog) === "anthropic") return { base: "anthropic" as const, options: { apiKey, baseUrl: base, useApiKeyHeader: true, headers, timeoutMs }, costModelId };
     const opts = { baseUrl: base, apiKey, model, headers, timeoutMs };
     return { base: "http" as const, costModelId, request: (call: ModelCall) => buildRequest(call, opts), streamParser: () => { const state = newToolCallState(); return { event: (data: any) => parseStreamEvent(data, state) }; }, parseResponse: (data: any) => parseResponse(data), onError(err: HttpErrorInfo) { const mapped = mapError(err, model); log.debug(`omniroute: ${err.status} on ${err.url} (${mapped.kind})`); throw new HttpError(err.status, mapped.message, { body: err.body, headers: err.headers }); } };
   },
@@ -108,7 +114,7 @@ const provider = {
 const money = (n: number | undefined): string => (n === undefined ? "—" : n === 0 ? "free" : `$${n < 1 ? n.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") : n.toFixed(2)}`);
 const tokens = (n: number | undefined): string => (n === undefined ? "—" : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 function modelTable(models: ModelEntry[], s: Settings, contexts: Record<string, number> = {}): string {
-  const rows = models.map((m) => { const p = perMillion(m.pricing), ctx = m.context_length ?? contexts[m.id]; return [m.id, m.owned_by ?? "—", tokens(ctx), money(p?.input), money(p?.output), wireOf(m.id, s)]; });
+  const rows = models.map((m) => { const p = perMillion(m.pricing), ctx = m.context_length ?? contexts[m.id]; return [m.id, m.owned_by ?? "—", tokens(ctx), money(p?.input), money(p?.output), wireOf(m.id, s, [m])]; });
   const head = ["model", "owner", "context", "$/1M in", "$/1M out", "wire"], width = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length))), line = (cells: string[]) => cells.map((c, i) => c.padEnd(width[i])).join("  ").trimEnd();
   return [line(head), line(width.map((w) => "-".repeat(w))), ...rows.map(line)].join("\n");
 }
@@ -118,7 +124,8 @@ const omniroute_models = defineTool<{ q?: string; capability?: string[]; min_con
   async run(args) {
     const s = settings();
     try {
-      let models = args.refresh || !cachedModels().length ? await refreshCatalog(s) : cachedModels();
+      const cache = matchingCache(savedCatalogKey(s));
+      let models = args.refresh || !cache?.models.length ? await refreshCatalog(s) : cache.models;
       const q = (args.q ?? "").toLowerCase();
       if (q) models = models.filter((m) => m.id.toLowerCase().includes(q) || (m.name ?? "").toLowerCase().includes(q));
       if (args.owned_by) models = models.filter((m) => (m.owned_by ?? "").toLowerCase() === args.owned_by!.toLowerCase());
@@ -182,7 +189,7 @@ const omniroute_sync_registry = defineTool<{ only_unmapped?: boolean; probe_cont
   async run(args) {
     const s = settings();
     try {
-      const all = cachedModels().length ? cachedModels() : await refreshCatalog(s), chosen = (args.only_unmapped ?? true) ? unmappedModels(all) : all, limited = chosen.slice(0, Math.min(Math.max(Math.floor(args.limit ?? 200), 1), 1000));
+      const cached = matchingCache(savedCatalogKey(s))?.models, all = cached?.length ? cached : await refreshCatalog(s), chosen = (args.only_unmapped ?? true) ? unmappedModels(all) : all, limited = chosen.slice(0, Math.min(Math.max(Math.floor(args.limit ?? 200), 1), 1000));
       if (!limited.length) return "Nothing to add: every model in the catalog already resolves to metadata OpenAgentd knows.";
       const contexts = args.probe_context ? await probeContexts(limited.map((m) => m.id), s) : {}, yaml = overlayYaml(overlayEntries(limited, contexts));
       if (!yaml) return `None of the ${limited.length} models carry a price${args.probe_context ? " or a context window" : ""}, so there is nothing to write.`;
@@ -192,5 +199,5 @@ const omniroute_sync_registry = defineTool<{ only_unmapped?: boolean; probe_cont
 });
 export default {
   provider, tools: [omniroute_models, omniroute_search, omniroute_fetch, omniroute_usage, omniroute_sync_registry],
-  hooks: { "turn.context"() { const s = settings(); if (isStale(catalogCache, int(s, "catalog_refresh_hours", 12), Date.now())) refreshInBackground(s); return null; } },
+  hooks: { "turn.context"() { const s = settings(), key = savedCatalogKey(s); if (isStale(matchingCache(key), int(s, "catalog_refresh_hours", 12), Date.now())) refreshInBackground(s, key); return null; } },
 } satisfies Plugin;

@@ -72,25 +72,18 @@ a restricted key stays restricted whatever the settings say.
 ## Prices and context windows
 
 OpenAgentd needs a model's context window to summarise at the right moment, and its price to
-report cost. The plugin fills both in two ways:
+report cost. For models it recognizes, the plugin uses the current catalogue to reuse
+pricing and thinking levels from the underlying model. For example,
+`omniroute:cc/claude-sonnet-4-6` uses `anthropic:claude-sonnet-4-6` for those lookups.
 
-1. **Automatically**, by telling OpenAgentd which model is behind each id —
-   `omniroute:cc/claude-sonnet-4-6` → `anthropic:claude-sonnet-4-6` — so the metadata it
-   already has from models.dev is reused. No configuration, no permission. OpenAgentd reads
-   that alias map when it loads the plugin, so on a fresh install it is filled from the
-   cached catalogue: after the first catalogue fetch, reload the plugin (or restart
-   OpenAgentd) for those aliases to apply. Pricing and thinking levels also use the live
-   catalogue per request through `costModelId`, so they work right after the fetch. The
-   context window used for summarisation comes from the alias map, so it waits for that
-   reload or for an overlay entry.
-2. **`omniroute_sync_registry`**, for what is left: combos, custom nodes and models
-   models.dev has never heard of. It reads prices from the catalogue, optionally probes
-   context windows, and returns `model_registry.yaml` text for you (or the agent) to merge
-   into `~/.config/openagentd/model_registry.yaml`. The plugin deliberately cannot write
-   there: that folder also holds the agent definitions.
+Use **`omniroute_sync_registry`** to generate `model_registry.yaml` entries for context
+windows used in summarisation or prices the plugin cannot look up. Pass
+`only_unmapped: false` to include recognized models and `probe_context: true` to look up
+missing context windows. Merge the output into `~/.config/openagentd/model_registry.yaml`.
 
-The catalogue refreshes itself every `catalog_refresh_hours` (12 by default, `0` to turn it
-off) in the background, so new models appear without being asked for.
+The catalogue refreshes in the background after `catalog_refresh_hours` (12 by default,
+`0` to disable age-based refresh). Changing the Gateway URL or catalogue filters makes the
+old cache ineligible immediately, even if the next refresh fails or age-based refresh is off.
 
 ## Develop
 
